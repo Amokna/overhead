@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// The proportions of the screen, kept apart from the drawing code so they can be tested.
 struct DashboardLayout: Equatable {
