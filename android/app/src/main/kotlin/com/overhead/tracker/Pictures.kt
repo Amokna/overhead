@@ -92,9 +92,9 @@ class Projection(private val centre: Coordinate, pixelsPerKm: Double, val width:
 /** OpenStreetMap background. The map never moves, so a handful of tiles is fetched once and kept for a month. */
 class TileSource(private val folder: File, private val http: Http) {
     /** Calls back with a better picture each time a tile arrives. False when some are still missing. */
-    suspend fun draw(p: Projection, update: (Bitmap) -> Unit): Boolean = withContext(Dispatchers.IO) {
-        // One level coarser than exact, so that place names come out large enough to read.
-        val zoom = floor(log2(p.world / 256) - 0.35).toInt().coerceIn(1, 16); val count = 1 shl zoom; val size = p.world / count
+    suspend fun draw(p: Projection, unit: Float, update: (Bitmap) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        // Tiles are enlarged on sharp screens, so that place names come out large enough to read.
+        val zoom = log2(p.world / 256 / max(1.2, unit * 0.65)).roundToInt().coerceIn(1, 16); val count = 1 shl zoom; val size = p.world / count
         val picture = Bitmap.createBitmap(max(1, p.width), max(1, p.height), Bitmap.Config.ARGB_8888); val canvas = Canvas(picture)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG); var complete = true
         for (ty in floor(p.top / size).toInt()..floor((p.top + p.height) / size).toInt()) for (tx in floor(p.left / size).toInt()..floor((p.left + p.width) / size).toInt()) {

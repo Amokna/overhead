@@ -20,6 +20,7 @@ adb shell input tap 1030 130; sleep 4; shot menu
 adb shell input keyevent BACK; sleep 2
 adb shell am start -a android.intent.action.VIEW -d "'overhead://location?lat=51.47&lon=-0.45'"; sleep 25; shot london
 adb shell input keyevent HOME; sleep 3; adb shell am start -W -n $APP/.MainActivity; sleep 5; shot back
+# The Christmas look, through MENU, is covered by the drawing tests.
 adb shell dumpsys meminfo $APP | grep -E "TOTAL" | head -2
 adb shell pidof $APP
 adb logcat -d -b crash | tee "shots/$N-crash.txt"

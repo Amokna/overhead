@@ -40,8 +40,9 @@ fun OverheadScreen(model: OverheadModel) {
     BackHandler(model.page != null) { model.page = if (model.page is Page.PickColour) Page.Colours else null }
     // The colour runs under a camera hole or rounded corners; everything else stays clear of them.
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.background.colour()).windowInsetsPadding(WindowInsets.displayCutout)) {
-        val real = LocalDensity.current; val k = ScreenLayout.scale(maxWidth.value, maxHeight.value)
-        val w = maxWidth.value / k; val h = maxHeight.value / k
+        // Worked out from pixels: maxWidth can lag behind when the display size changes while the app is open.
+        val real = LocalDensity.current; val width = constraints.maxWidth / real.density; val height = constraints.maxHeight / real.density
+        val k = ScreenLayout.scale(width, height); val w = width / k; val h = height / k
         CompositionLocalProvider(LocalPalette provides palette, LocalDensity provides Density(real.density * k, 1f)) {
             Dashboard(model, ScreenLayout.of(w, h, model.settings.headerSize))
             when (val page = model.page) {
@@ -225,7 +226,7 @@ private fun RadarMap(model: OverheadModel, snow: Boolean, modifier: Modifier) {
         var background by remember(projection) { mutableStateOf<Bitmap?>(null) }
         LaunchedEffect(projection) { // keep trying until the whole map is there
             var wait = 20_000L
-            while (!model.tiles.draw(projection) { background = it }) { delay(wait); wait = min(wait * 2, 600_000) }
+            while (!model.tiles.draw(projection, unit) { background = it }) { delay(wait); wait = min(wait * 2, 600_000) }
         }
         val light = Colours.isLight(p.background)
         val filter = remember(light) { ColorFilter.colorMatrix(if (light) FAINT else DARK) }
