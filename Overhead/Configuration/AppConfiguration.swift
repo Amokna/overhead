@@ -41,7 +41,8 @@ struct AppConfiguration {
     var speedInKilometresPerHour = false
 
     // MARK: Day and night (local time, 24 hour clock; brightness 0 to 1)
-    var dimsAtNight = true
+    /// When false, the app never touches the screen brightness, day or night.
+    var dimsAtNight = false
     var dayStartsAt = DayTime(hour: 7, minute: 0)
     var nightStartsAt = DayTime(hour: 22, minute: 0)
     var dayBrightness = 0.6

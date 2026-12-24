@@ -88,8 +88,7 @@ Do these once:
 - [ ] No text is cut off, in landscape and portrait
 - [ ] Apple's logo and legal notice are visible on the map
 - [ ] Turn Wi-Fi off: NO LINK appears. Turn it on: LIVE returns without a touch
-- [ ] The screen dims at 22:00 and brightens at 07:00
-- [ ] Leaving the app gives the old brightness back
+- [ ] The brightness stays where you set it (night dimming is off; turn it on with `dimsAtNight`)
 - [ ] Memory: Settings > Privacy > Analytics & Improvements > Analytics Data has no new `JetsamEvent` files naming Overhead
 
 ## If something goes wrong
