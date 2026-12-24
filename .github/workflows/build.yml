@@ -9,6 +9,10 @@ on:
         description: Use invented aircraft (for checking the screen, not for daily use)
         type: boolean
         default: false
+      publish:
+        description: Publish the IPA as a public release
+        type: boolean
+        default: false
 
 permissions:
   contents: write # to publish the finished IPA as a release
@@ -71,7 +75,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish for download without signing in
-        if: github.ref == 'refs/heads/main' && !inputs.simulation
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.simulation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

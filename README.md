@@ -6,7 +6,7 @@ A dedicated aircraft radar display for an iPhone SE (1st generation) on iOS 15. 
 
 1. Create a repository on GitHub and put everything in this folder at its top level, including the `.github` folder. The branch must be called `main`.
 2. Open the **Actions** tab. A build called **Build IPA** starts by itself. If it doesn't, open it and press **Run workflow**.
-3. When it finishes, `Overhead.ipa` appears under **Releases**, where anyone can download it without signing in. Simulation builds stay under the run's Artifacts.
+3. When it finishes, the IPA is under the run's Artifacts, which needs a GitHub sign-in. To make a public download instead, press **Run workflow** yourself and tick **Publish the IPA as a public release**.
 
 Standard GitHub machines are free for public repositories. Private repositories have a monthly allowance, and Mac builds use it ten times faster. Nothing personal is stored in this project, so a public repository is fine.
 
