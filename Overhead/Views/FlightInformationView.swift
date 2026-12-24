@@ -33,6 +33,7 @@ struct InformationPanel: View {
 }
 
 struct FlightInformationView: View {
+    @Environment(\.uiScale) private var k
     let content: AircraftPanel
     @ObservedObject var photos: PhotoStore
     let settings: UserSettings
@@ -64,7 +65,7 @@ struct FlightInformationView: View {
     /// Portrait has less height, so the biggest text steps down one size.
     private var large: Double { isCompact ? s.large - 5.5 : s.large }
     /// With the top bar off or small, the most important lines grow a step.
-    private var isRoomy: Bool { !isCompact && height >= 280 }
+    private var isRoomy: Bool { !isCompact && height >= 280 * k }
 
     private var name: some View {
         HStack(spacing: 0) {
@@ -74,7 +75,7 @@ struct FlightInformationView: View {
                     Image(uiImage: picture.image)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
-                        .frame(width: isCompact ? 80 : 96)
+                        .frame(width: (isCompact ? 80 : 96) * k)
                         .frame(maxHeight: .infinity)
                         .clipped()
                         .contentShape(Rectangle())
@@ -141,7 +142,7 @@ struct FlightInformationView: View {
                 Line(content.verticalRate, s.small, p.secondary, height: isCompact ? 18 : 22)
             }
             .leading()
-            .frame(width: 162)
+            .frame(width: 162 * k)
             Color(hex: p.divider).frame(width: 1)
             VStack(alignment: .leading, spacing: 0) {
                 value(content.speed, content.speedUnit)

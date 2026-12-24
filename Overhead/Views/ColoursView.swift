@@ -10,14 +10,17 @@ struct ColoursView: View {
             VStack(alignment: .leading, spacing: 8) {
                 sample
                 Paragraph("READY-MADE", colour: p.secondary)
-                ForEach([0, 3], id: \.self) { row in
+                ForEach(Array(stride(from: 0, to: ColourTheme.allCases.count, by: 3)), id: \.self) { row in
                     HStack(spacing: 2) {
-                        ForEach(ColourTheme.allCases[row..<row + 3], id: \.self) { theme in
+                        ForEach(ColourTheme.allCases[row..<min(row + 3, ColourTheme.allCases.count)], id: \.self) { theme in
                             BoxButton(title: theme.rawValue.uppercased(), isOn: model.settings.theme == theme && model.settings.colours.isEmpty) {
                                 model.change { $0.theme = theme; $0.colours = [:] }
                             }
                         }
                     }
+                }
+                if model.settings.theme == .christmas {
+                    ChoiceRow(title: "SNOW AND LIGHTS", choices: [("SHOW", true), ("HIDE", false)], current: model.settings.showsSnow) { v in model.change { $0.showsSnow = v } }
                 }
                 Paragraph("YOUR OWN: TAP A COLOUR TO CHANGE IT", colour: p.secondary).padding(.top, 8)
                 ForEach(ColourElement.allCases, id: \.self) { element in

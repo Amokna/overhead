@@ -12,7 +12,9 @@ struct PortraitDashboard: View {
                     .zIndex(1)
             }
             RadarPanel(model: model)
+                .overlay(snow)
                 .frame(width: layout.map.width, height: layout.map.height)
+                .clipped()
             Rule()
             InformationPanel(model: model, height: layout.info.height - 1, isCompact: true)
                 .frame(width: layout.info.width, height: layout.info.height - 1)
@@ -20,5 +22,11 @@ struct PortraitDashboard: View {
                 .frame(height: layout.footer)
                 .zIndex(1)
         }
+        .overlay(lights, alignment: .top)
+    }
+
+    @ViewBuilder private var snow: some View { if model.isSnowing { SnowView() } }
+    @ViewBuilder private var lights: some View {
+        if model.isSnowing { LightsView(clock: model.status).padding(.top, layout.header) }
     }
 }

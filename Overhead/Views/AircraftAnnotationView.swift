@@ -19,23 +19,20 @@ final class AircraftAnnotationView: MKAnnotationView {
     private let icon = CAShapeLayer()
     private let ring = CAShapeLayer()
     private let label = UILabel()
-    private struct Look: Equatable { var track: Int; var shape: AircraftShape; var isSelected: Bool; var isStale: Bool; var name: String; var labelOnLeft: Bool }
+    private let nose = CAShapeLayer()
+    private struct Look: Equatable { var track: Int; var shape: AircraftShape; var isSelected: Bool; var isStale: Bool; var name: String; var labelOnLeft: Bool; var scale: CGFloat; var isChristmas: Bool }
     private var look: Look?
 
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        frame = CGRect(x: 0, y: 0, width: 30, height: 30)
         isEnabled = false
         displayPriority = .required
-        ring.path = UIBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1)).cgPath
         ring.fillColor = nil
-        ring.strokeColor = UIColor(hex: Theme.palette.primary).cgColor
-        ring.lineWidth = 1
-        icon.position = CGPoint(x: 15, y: 15)
-        icon.lineWidth = 0.8
+        nose.path = UIBezierPath(ovalIn: CGRect(x: -2.4, y: -12, width: 4.8, height: 4.8)).cgPath
+        nose.fillColor = UIColor(hex: 0xFF2D2D).cgColor
         layer.addSublayer(ring)
         layer.addSublayer(icon)
-        label.font = Theme.uiFont(Theme.sizes.tiny)
+        icon.addSublayer(nose)
         label.textColor = UIColor(hex: Theme.palette.primary)
         label.backgroundColor = UIColor(hex: Theme.palette.background)
         label.textAlignment = .center
@@ -51,24 +48,35 @@ final class AircraftAnnotationView: MKAnnotationView {
     }
 
     func show(_ plane: RadarPlane, labelOnLeft: Bool) {
-        let next = Look(track: Int(plane.track.rounded()), shape: plane.shape, isSelected: plane.isSelected, isStale: plane.isStale, name: plane.name, labelOnLeft: labelOnLeft)
+        let next = Look(track: Int(plane.track.rounded()), shape: plane.shape, isSelected: plane.isSelected, isStale: plane.isStale, name: plane.name, labelOnLeft: labelOnLeft, scale: Theme.mapScale, isChristmas: Theme.isChristmas)
         guard next != look else { return }
         look = next
+        let k = Theme.mapScale, side = 30 * k, middle = center
+        bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        center = middle
         let colour = UIColor(hex: plane.isSelected ? Theme.palette.primary : Theme.palette.aircraftType)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        ring.path = UIBezierPath(ovalIn: bounds.insetBy(dx: k, dy: k)).cgPath
+        ring.strokeColor = UIColor(hex: Theme.palette.primary).cgColor
+        ring.lineWidth = k
+        icon.position = CGPoint(x: side / 2, y: side / 2)
+        icon.lineWidth = 0.8
         icon.path = Silhouette.path(for: plane.shape)
+        // Rudolph leads the way.
+        nose.isHidden = !(Theme.isChristmas && plane.isSelected)
         // Outline only: this position is old and is not being updated.
         icon.fillColor = plane.isStale ? UIColor.clear.cgColor : colour.cgColor
         icon.strokeColor = plane.isStale ? colour.cgColor : UIColor(hex: Theme.palette.background).cgColor
-        icon.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(plane.track.radians)))
+        icon.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(plane.track.radians)).scaledBy(x: k, y: k))
         ring.isHidden = !plane.isSelected
         CATransaction.commit()
         label.isHidden = !plane.isSelected
         if plane.isSelected {
             label.text = plane.name
-            let width = CGFloat(DashboardLayout.width(of: plane.name, size: Theme.sizes.tiny)) + 6
-            label.frame = CGRect(x: labelOnLeft ? -width - 2 : 32, y: 8, width: width, height: 14)
+            label.font = Theme.uiFont(Theme.sizes.tiny * Double(k))
+            let width = CGFloat(DashboardLayout.width(of: plane.name, size: Theme.sizes.tiny)) * k + 6
+            label.frame = CGRect(x: labelOnLeft ? -width - 2 : side + 2, y: 8 * k, width: width, height: 14 * k)
         }
         zPriority = plane.isSelected ? .max : .defaultUnselected
     }

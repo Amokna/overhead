@@ -2,7 +2,7 @@ import Foundation
 
 /// Ready-made looks. Classic is whatever AppConfiguration.swift says.
 enum ColourTheme: String, Codable, CaseIterable {
-    case classic, green, amber, ice, red, daylight
+    case classic, green, amber, ice, red, daylight, christmas
 
     func palette(classic: Palette) -> Palette {
         var p = classic
@@ -17,8 +17,24 @@ enum ColourTheme: String, Codable, CaseIterable {
         case .ice: set(0x07121C, 0x10263A, 0x1B3A52, 0x7CC7F2, 0x2F5672, 0xD6EFFF, 0x86A9C0, 0x7FD8FF, 0xC3B8FF, 0xA8F0E4, 0xFFFFFF)
         case .red: set(0x120303, 0x240808, 0x2E0E0C, 0xB3261E, 0x5A1C18, 0xFF6B5E, 0xB5564E, 0xFF9A8A, 0xFF8370, 0xFFB3A6, 0xFFD2CA)
         case .daylight: set(0xF4F1E6, 0xE4DFCD, 0xD9D4C0, 0x1F4E6B, 0xB9B29C, 0x14303F, 0x55656D, 0x00627A, 0x9C2F47, 0x4C6B00, 0x101010)
+        case .christmas: set(0x0A1F14, 0x133222, 0x1D4A30, 0xC62828, 0x35704C, 0xFFD56B, 0xA3CDB0, 0xFFFFFF, 0xFF8F85, 0xB9F6CA, 0xFFFFFF)
         }
         return p
+    }
+}
+
+/// A line for the clock screen in the weeks before Christmas.
+enum ChristmasCountdown {
+    static func text(for date: Date, calendar: Calendar = .current) -> String? {
+        let today = calendar.startOfDay(for: date), year = calendar.component(.year, from: today)
+        guard let christmas = calendar.date(from: DateComponents(year: year, month: 12, day: 25)),
+              let days = calendar.dateComponents([.day], from: today, to: christmas).day else { return nil }
+        switch days {
+        case 0: return "MERRY CHRISTMAS"
+        case 1: return "1 SLEEP LEFT"
+        case 2...30: return "\(days) SLEEPS LEFT"
+        default: return nil
+        }
     }
 }
 

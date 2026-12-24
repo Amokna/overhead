@@ -5,12 +5,12 @@ struct OverheadApp: App {
     @StateObject private var model = RadarViewModel()
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Simulation builds can be opened at the iPhone SE's size on a given page, for screenshots.
+    /// Simulation builds can be opened at any phone's size on a given page, for screenshots.
     @ViewBuilder private var screen: some View {
         #if SIMULATION
-        if let size = UserDefaults.standard.string(forKey: "screen") {
+        if let size = UserDefaults.standard.string(forKey: "screen")?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
             ContentView(model: model)
-                .frame(width: size == "portrait" ? 320 : 568, height: size == "portrait" ? 568 : 320)
+                .frame(width: CGFloat(size[0]), height: CGFloat(size[1]))
                 .onAppear { openPage(UserDefaults.standard.string(forKey: "page")) }
         } else {
             ContentView(model: model)
@@ -28,6 +28,8 @@ struct OverheadApp: App {
         case "colours": model.page = .colours
         case "off": model.change { $0.headerSize = .off; $0.overheadRadiusKm = 5 }
         case "small": model.change { $0.headerSize = .small; $0.theme = .green }
+        case "christmas": model.change { $0.headerSize = .full; $0.theme = .christmas; $0.overheadRadiusKm = 5 }
+        case "christmasclock": model.change { $0.theme = .christmas; $0.overheadRadiusKm = 1 }
         case "daylight": model.change { $0.headerSize = .full; $0.theme = .daylight }
         case "location": model.page = .location
         case "type": model.page = .aircraftType(code: "B789", name: "BOEING 787-9")

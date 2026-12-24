@@ -54,14 +54,14 @@ enum RadarOverlay {
             let r = MKCircleRenderer(circle: ring)
             r.strokeColor = UIColor(hex: isOverhead ? c.palette.primary : c.palette.secondary, alpha: isOverhead ? 0.75 : 0.5)
             r.fillColor = nil
-            r.lineWidth = 1
-            r.lineDashPattern = isOverhead ? [4, 3] : [2, 4]
+            r.lineWidth = Theme.mapScale
+            r.lineDashPattern = (isOverhead ? [4, 3] : [2, 4]).map { NSNumber(value: $0 * Double(Theme.mapScale)) }
             return r
         case let trail as MKPolyline:
             let r = MKGradientPolylineRenderer(polyline: trail)
             let yellow = UIColor(hex: c.palette.primary)
             r.setColors([yellow.withAlphaComponent(0), yellow.withAlphaComponent(0.9)], locations: [0, 1])
-            r.lineWidth = 2
+            r.lineWidth = 2 * Theme.mapScale
             return r
         default:
             return MKOverlayRenderer(overlay: overlay)
@@ -77,30 +77,33 @@ final class MarkerView: MKAnnotationView {
         displayPriority = .required
         zPriority = .min
         subviews.forEach { $0.removeFromSuperview() }
-        let ink = UIColor(hex: Theme.palette.registration)
+        let ink = UIColor(hex: Theme.palette.registration), k = Theme.mapScale
         switch marker.kind {
         case .observer:
-            frame = CGRect(x: 0, y: 0, width: 13, height: 13)
-            for bar in [CGRect(x: 0, y: 5.5, width: 13, height: 2), CGRect(x: 5.5, y: 0, width: 2, height: 13)] {
+            frame = CGRect(x: 0, y: 0, width: 13 * k, height: 13 * k)
+            for bar in [CGRect(x: 0, y: 5.5 * k, width: 13 * k, height: 2 * k), CGRect(x: 5.5 * k, y: 0, width: 2 * k, height: 13 * k)] {
                 let line = UIView(frame: bar); line.backgroundColor = ink; addSubview(line)
             }
         case .airport:
-            frame = CGRect(x: 0, y: 0, width: 5, height: 5)
-            let box = UIView(frame: bounds); box.layer.borderColor = ink.cgColor; box.layer.borderWidth = 1; addSubview(box)
-            addText(marker.text, ink, right: marker.isFarWest ? 8 + CGFloat(DashboardLayout.width(of: marker.text, size: Theme.sizes.tiny)) + 4 : -3)
+            frame = CGRect(x: 0, y: 0, width: 5 * k, height: 5 * k)
+            let box = UIView(frame: bounds); box.layer.borderColor = ink.cgColor; box.layer.borderWidth = k; addSubview(box)
+            addText(marker.text, ink, at: marker.isFarWest ? .right : .left)
         case .ringLabel:
             frame = CGRect(x: 0, y: 0, width: 1, height: 1)
-            addText(marker.text, UIColor(hex: Theme.palette.secondary), right: nil)
+            addText(marker.text, UIColor(hex: Theme.palette.secondary), at: .middle)
         }
     }
 
-    private func addText(_ text: String, _ colour: UIColor, right: CGFloat?) {
-        let label = UILabel()
+    private enum Side { case left, middle, right }
+
+    private func addText(_ text: String, _ colour: UIColor, at side: Side) {
+        let label = UILabel(), k = Theme.mapScale
         label.text = text; label.textColor = colour; label.textAlignment = .center
-        label.font = Theme.uiFont(Theme.sizes.tiny)
-        let width = CGFloat(DashboardLayout.width(of: text, size: Theme.sizes.tiny)) + 4
-        label.frame = CGRect(x: right.map { $0 - width } ?? -width / 2, y: right == nil ? -7 : -8, width: width, height: 14)
-        if right == nil { label.backgroundColor = UIColor(hex: Theme.palette.mapLand, alpha: 0.8) }
+        label.font = Theme.uiFont(Theme.sizes.tiny * Double(k))
+        let width = CGFloat(DashboardLayout.width(of: text, size: Theme.sizes.tiny)) * k + 4
+        let x: CGFloat = side == .left ? -3 * k - width : side == .right ? 8 * k : -width / 2
+        label.frame = CGRect(x: x, y: (side == .middle ? -7 : -8) * k, width: width, height: 14 * k)
+        if side == .middle { label.backgroundColor = UIColor(hex: Theme.palette.mapLand, alpha: 0.8) }
         addSubview(label)
     }
 }

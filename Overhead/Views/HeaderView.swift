@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HeaderView: View {
+    @Environment(\.uiScale) private var k
     @ObservedObject var status: Store<StatusBarContent>
     let title: String?
     let radiusKm: Double?
@@ -55,7 +56,7 @@ struct HeaderView: View {
             }
         }()
         return HStack(spacing: 6) {
-            Color(hex: square).frame(width: isSmall ? 7 : 9, height: isSmall ? 7 : 9)
+            Color(hex: square).frame(width: (isSmall ? 7 : 9) * k, height: (isSmall ? 7 : 9) * k)
             Line(label, size, filled == nil ? p.headerText : 0xFFFFFF, height: height)
         }
         .padding(.horizontal, 8)

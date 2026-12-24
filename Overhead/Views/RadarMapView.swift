@@ -89,6 +89,7 @@ struct RadarMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ map: FixedMapView, context: Context) {
+        Theme.mapScale = context.environment.uiScale
         context.coordinator.place(observer, airports: airports, configuration: configuration, on: map)
         context.coordinator.update(planes.value, on: map)
     }
@@ -123,7 +124,7 @@ struct RadarMapView: UIViewRepresentable {
 
         /// Draws the still parts once, and again only if the location, ranges or rings change.
         func place(_ next: ObserverLocation, airports: [Airport], configuration c: AppConfiguration, on map: FixedMapView) {
-            let look = [c.radarRadiusKm, c.overheadRadiusKm, c.showsRadarRings ? 1 : 0]
+            let look = [c.radarRadiusKm, c.overheadRadiusKm, c.showsRadarRings ? 1 : 0, Double(Theme.mapScale)]
             guard next != observer || look != drawn else { return }
             configuration = c
             drawn = look

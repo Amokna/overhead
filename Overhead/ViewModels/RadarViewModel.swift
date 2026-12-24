@@ -50,6 +50,7 @@ final class RadarViewModel: ObservableObject {
     /// Changes when the display must be drawn again in new colours.
     @Published private(set) var drawing = 0
     private var drawnPalette: Palette
+    private var drawnChristmas: Bool
     /// One line each about the last contact with the data services.
     @Published private(set) var positionStatus = "NOT USED YET"
     @Published private(set) var routeStatus = "NOT USED YET"
@@ -96,6 +97,8 @@ final class RadarViewModel: ObservableObject {
         configuration = c
         drawnPalette = c.palette
         Theme.palette = c.palette
+        Theme.isChristmas = saved.theme == .christmas
+        drawnChristmas = saved.theme == .christmas
         let client = URLSessionClient(timeout: c.requestTimeout)
         #if SIMULATION
         provider = SimulatedProvider()
@@ -152,6 +155,7 @@ final class RadarViewModel: ObservableObject {
         let old = configuration, c = next.applied()
         configuration = c
         Theme.palette = c.palette
+        Theme.isChristmas = next.theme == .christmas
         if page == nil { redrawIfRecoloured() }
         selection.duration = c.selectionDuration
         selection.cycles = c.cyclesAutomatically
@@ -167,8 +171,9 @@ final class RadarViewModel: ObservableObject {
 
     /// While a colour is being picked the display behind is left alone; it is redrawn on closing.
     private func redrawIfRecoloured() {
-        guard drawnPalette != configuration.palette else { return }
+        guard drawnPalette != configuration.palette || drawnChristmas != (settings.theme == .christmas) else { return }
         drawnPalette = configuration.palette
+        drawnChristmas = settings.theme == .christmas
         drawing += 1
     }
 
@@ -322,7 +327,7 @@ final class RadarViewModel: ObservableObject {
             index: inRange.firstIndex { $0.plane.id == selected }.map { $0 + 1 }, total: inRange.count,
             countdown: max(0, Int(nextFetch.timeIntervalSince(now).rounded(.up))),
             updated: lastSuccess.map(timeFormat.string) ?? "--:--:--"))
-        clock.set(ClockContent(time: clockFormat.string(from: now), date: dateFormat.string(from: now).uppercased()))
+        clock.set(ClockContent(time: clockFormat.string(from: now), date: dateLine(now)))
         dataAge.set(feedIsLate ? lastSuccess.map { PanelFormatter.age(now.timeIntervalSince($0)) } : nil)
     }
 
@@ -349,6 +354,15 @@ final class RadarViewModel: ObservableObject {
             #endif
         }
     }
+
+    private func dateLine(_ now: Date) -> String {
+        let date = dateFormat.string(from: now).uppercased()
+        guard settings.theme == .christmas, let left = ChristmasCountdown.text(for: now) else { return date }
+        return date.split(separator: " ").prefix(3).joined(separator: " ") + " · " + left
+    }
+
+    /// Snow is for a cool phone with nothing on top of the display.
+    var isSnowing: Bool { settings.theme == .christmas && settings.showsSnow && page == nil }
 
     private static func format(_ pattern: String) -> DateFormatter {
         let f = DateFormatter()

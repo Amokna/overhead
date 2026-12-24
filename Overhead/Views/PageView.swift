@@ -34,12 +34,13 @@ struct PageView<Content: View>: View {
 
 /// Text that wraps over several lines.
 struct Paragraph: View {
+    @Environment(\.uiScale) private var k
     let text: String
     let colour: UInt32
     init(_ text: String, colour: UInt32? = nil) { self.text = text; self.colour = colour ?? Theme.palette.registration }
     var body: some View {
         Text(verbatim: text)
-            .font(Theme.font(Theme.sizes.small))
+            .font(Theme.font(Theme.sizes.small * Double(k)))
             .foregroundColor(Color(hex: colour))
             .fixedSize(horizontal: false, vertical: true)
     }

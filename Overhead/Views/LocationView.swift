@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The text box sits at the top, clear of the keyboard, which covers most of this small screen.
 struct LocationView: View {
+    @Environment(\.uiScale) private var k
     @ObservedObject var model: RadarViewModel
     @StateObject private var finder = LocationFinder()
     @State private var text = ""
@@ -12,13 +13,13 @@ struct LocationView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 2) {
                     TextField("", text: $text)
-                        .font(Theme.font(Theme.sizes.small))
+                        .font(Theme.font(Theme.sizes.small * Double(k)))
                         .foregroundColor(Color(hex: p.registration))
                         .disableAutocorrection(true)
                         .submitLabel(.search)
                         .onSubmit(search)
                         .padding(.horizontal, 10)
-                        .frame(height: 44)
+                        .frame(height: 44 * k)
                         .background(Color(hex: p.secondaryBackground))
                     BoxButton(title: "SET", isOn: true, action: search)
                 }

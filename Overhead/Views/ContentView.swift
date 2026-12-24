@@ -4,10 +4,19 @@ struct ContentView: View {
     @ObservedObject var model: RadarViewModel
 
     var body: some View {
+        ZStack {
+            // The colour runs under a notch or rounded corners; everything else stays clear of them.
+            Color(hex: model.configuration.palette.background).ignoresSafeArea()
+            display
+        }
+        .statusBar(hidden: true)
+        .preferredColorScheme(.dark)
+    }
+
+    private var display: some View {
         GeometryReader { screen in
             let layout = DashboardLayout(size: screen.size, headerSize: model.configuration.headerSize)
             ZStack {
-                Color(hex: model.configuration.palette.background)
                 if layout.isLandscape {
                     LandscapeDashboard(model: model, layout: layout).id(model.drawing)
                 } else {
@@ -18,10 +27,9 @@ struct ContentView: View {
                     Color.black.opacity(model.configuration.nightDimming).allowsHitTesting(false)
                 }
             }
+            .environment(\.uiScale, DashboardLayout.scale(for: screen.size))
         }
-        .ignoresSafeArea()
-        .statusBar(hidden: true)
-        .preferredColorScheme(.dark)
+        .ignoresSafeArea(.keyboard)
     }
 
     @ViewBuilder private var page: some View {

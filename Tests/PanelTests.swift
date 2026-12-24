@@ -87,6 +87,33 @@ final class PanelTests: XCTestCase {
         }
     }
 
+    func testScalesToEveryScreen() {
+        func k(_ w: CGFloat, _ h: CGFloat) -> CGFloat { DashboardLayout.scale(for: CGSize(width: w, height: h)) }
+        XCTAssertEqual(k(568, 320), 1); XCTAssertEqual(k(320, 568), 1)
+        XCTAssertEqual(k(750, 369), 1.153, accuracy: 0.001); XCTAssertEqual(k(390, 763), 1.219, accuracy: 0.001); XCTAssertEqual(k(1180, 820), 2.077, accuracy: 0.001)
+        for (w, h) in [(568, 320), (667, 375), (750, 369), (844, 390), (932, 430), (1024, 768), (1366, 1024), (320, 568), (375, 667), (390, 763), (430, 852), (820, 1180)] as [(CGFloat, CGFloat)] {
+            let size = CGSize(width: w, height: h), l = DashboardLayout(size: size), s = k(w, h)
+            // Everything that fits the SE must fit here once scaled.
+            XCTAssertGreaterThanOrEqual(l.info.width, (l.isLandscape ? 312 : 320) * s - 1, "\(w)x\(h)"); XCTAssertGreaterThanOrEqual(l.info.height, (l.isLandscape ? 272 : 227) * s * 0.98, "\(w)x\(h)")
+            XCTAssertEqual(l.header + l.footer + l.map.height + (l.isLandscape ? 0 : l.info.height), h, accuracy: 0.01)
+        }
+    }
+
+    func testChristmasCountdown() {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        func text(_ month: Int, _ day: Int) -> String? { ChristmasCountdown.text(for: calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 23, minute: 59))!, calendar: calendar) }
+        XCTAssertEqual(text(12, 24), "1 SLEEP LEFT"); XCTAssertEqual(text(12, 25), "MERRY CHRISTMAS"); XCTAssertEqual(text(12, 1), "24 SLEEPS LEFT")
+        XCTAssertNil(text(12, 26)); XCTAssertNil(text(7, 1))
+    }
+
+    func testSnowStaysOnTheMap() {
+        let size = CGSize(width: 256, height: 272)
+        for i in 0..<30 { for t in stride(from: 0.0, to: 90_000, by: 1_234.5) {
+            let f = Snow.flake(i, at: t, in: size, scale: 1)
+            XCTAssertTrue(f.minY >= -3.1 && f.minY <= 272 && f.minX > -12 && f.minX < 268, "\(f)")
+        } }
+    }
+
     func testClassicColoursAreLeftAlone() {
         let p = Palette(), r = p.madeReadable()
         for e in ColourElement.allCases { XCTAssertEqual(r[keyPath: e.path], p[keyPath: e.path], e.rawValue) }

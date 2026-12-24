@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Opens when the aircraft type or photo is tapped.
 struct AircraftTypeView: View {
+    @Environment(\.uiScale) private var k
     let code: String
     let name: String
     let metadata: MetadataService
@@ -16,9 +17,9 @@ struct AircraftTypeView: View {
                     Image(uiImage: picture.image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: 200, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: 200 * k, alignment: .leading)
                     Text(verbatim: "PHOTO OF THIS FAMILY: \(picture.credit), VIA WIKIPEDIA")
-                        .font(Theme.font(Theme.sizes.tiny))
+                        .font(Theme.font(Theme.sizes.tiny * Double(k)))
                         .foregroundColor(Color(hex: p.secondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
