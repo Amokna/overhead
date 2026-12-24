@@ -116,6 +116,7 @@ Do these once:
 
 | Problem | Try |
 |---|---|
+| A build fails without starting | GitHub had no Mac free. Press **Re-run**, or **Run workflow** with the Intel machine |
 | Build fails | Open the failed step and read the lines marked `error:`. The full log is saved as `build-log` |
 | "Choose Xcode 26" fails | GitHub retired that machine image. Change `macos-26` and `Xcode_26` in `build.yml` |
 | TrollStore won't install it | Make sure you chose the `.ipa` file, not a zip |

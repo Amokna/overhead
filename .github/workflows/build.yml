@@ -13,6 +13,11 @@ on:
         description: Publish the IPA as a public release
         type: boolean
         default: false
+      machine:
+        description: Build machine. Try the Intel one when builds fail because no Mac is free
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: write # to publish the finished IPA as a release
@@ -23,8 +28,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: ${{ inputs.machine || 'macos-26' }}
+    timeout-minutes: 45
     env:
       NAME: ${{ inputs.simulation && 'Overhead-SIMULATION' || 'Overhead' }}
       FLAGS: ${{ inputs.simulation && 'SIMULATION' || '' }}
