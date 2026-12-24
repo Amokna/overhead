@@ -31,6 +31,12 @@ struct RadarPlane: Equatable {
     var trail: [Coordinate]
 }
 
+/// Pages that open on top of the display.
+enum Page: Equatable {
+    case help, settings, location
+    case aircraftType(code: String, name: String)
+}
+
 struct ClockContent: Equatable {
     var time = ""
     var date = ""
@@ -38,7 +44,12 @@ struct ClockContent: Equatable {
 
 @MainActor
 final class RadarViewModel: ObservableObject {
-    let configuration = AppConfiguration.current
+    @Published private(set) var configuration: AppConfiguration
+    @Published private(set) var settings: UserSettings
+    @Published var page: Page?
+    /// One line each about the last contact with the data services.
+    @Published private(set) var positionStatus = "NOT USED YET"
+    @Published private(set) var routeStatus = "NOT USED YET"
     let status = Store(StatusBarContent())
     let clock = Store(ClockContent())
     let panel = Store(PanelContent.connecting)
@@ -50,6 +61,7 @@ final class RadarViewModel: ObservableObject {
     private(set) var metadata: MetadataService
 
     let provider: AircraftDataProvider
+    let photos: PhotoStore
     private let routes: RouteLookupService
     private let brightness: BrightnessService
     private var network: NetworkMonitor?
@@ -57,6 +69,8 @@ final class RadarViewModel: ObservableObject {
     private var selection: AircraftSelectionService
     private var policy: RefreshPolicy
     private var answers: [String: RouteLookupService.Answer] = [:]
+    /// Routes from the built-in list, shown until the online check is done.
+    private var suggested: [String: [FlightRoute]] = [:]
     private var askingRoutes: Set<String> = []
     /// Asked at least once. Without an answer these show ROUTE UNKNOWN, not FINDING ROUTE.
     private var triedRoutes: Set<String> = []
@@ -74,7 +88,9 @@ final class RadarViewModel: ObservableObject {
     private let dateFormat = RadarViewModel.format("EEE d MMM yyyy")
 
     init() {
-        let c = AppConfiguration.current
+        let saved = UserSettings.load(), c = saved.applied()
+        settings = saved
+        configuration = c
         let client = URLSessionClient(timeout: c.requestTimeout)
         #if SIMULATION
         provider = SimulatedProvider()
@@ -82,6 +98,7 @@ final class RadarViewModel: ObservableObject {
         provider = AircraftAPIService(kind: c.dataProvider, client: client)
         #endif
         routes = RouteLookupService(client: client)
+        photos = PhotoStore(client: client)
         brightness = BrightnessService(configuration: c)
         let interval = max(c.refreshInterval, provider.minimumInterval)
         // A slow provider must not make every aircraft look out of date.
@@ -120,10 +137,51 @@ final class RadarViewModel: ObservableObject {
         loop = nil
     }
 
+    /// Applies a change from the settings screen straight away.
+    func change(_ edit: (inout UserSettings) -> Void) {
+        var next = settings
+        edit(&next)
+        guard next != settings else { return }
+        settings = next
+        next.save()
+        let old = configuration, c = next.applied()
+        configuration = c
+        selection.duration = c.selectionDuration
+        selection.cycles = c.cyclesAutomatically
+        selection.radiusKm = c.overheadRadiusKm
+        policy.interval = max(c.refreshInterval, provider.minimumInterval)
+        tracker.staleAfter = max(c.staleAfter, policy.interval * 2)
+        tracker.removeAfter = max(c.removeAfter, tracker.staleAfter * 1.5)
+        // A wider radar needs more aircraft; a small pause keeps repeated taps from flooding the service.
+        if c.retrievalRadiusKm > old.retrievalRadiusKm { hurry() }
+        nextFetch = min(nextFetch, Date().addingTimeInterval(policy.interval))
+        render(Date())
+    }
+
+    /// Someone tapped an aircraft on the map.
+    func show(_ hex: String) {
+        let now = Date()
+        selection.pin(hex, until: now.addingTimeInterval(max(60, configuration.selectionDuration)))
+        render(now)
+    }
+
+    /// Saves a new position. Without a height, the nearest airport's is close enough.
+    func move(to position: Coordinate, elevation: Double?) {
+        let airport = metadata.moved(to: position).nearestAirport(to: position)?.elevationFeet
+        move(to: ObserverLocation(latitude: position.latitude, longitude: position.longitude, elevationMetres: elevation ?? airport.map { $0 * Units.metresPerFoot } ?? 0))
+    }
+
+    private func hurry() {
+        generation += 1
+        isFetching = false
+        nextFetch = Date().addingTimeInterval(3)
+        lastDelay = 3
+    }
+
     func move(to location: ObserverLocation) {
         location.save()
         observer = location
-        metadata = MetadataService(bundle: .main, around: here)
+        metadata = metadata.moved(to: here)
         tracker = AircraftTracker(trailDuration: tracker.trailDuration, staleAfter: tracker.staleAfter, removeAfter: tracker.removeAfter)
         selection.reset()
         generation += 1
@@ -163,20 +221,27 @@ final class RadarViewModel: ObservableObject {
                 guard current == generation else { return }
                 lastSuccess = Date()
                 networkUp = true
+                note("OK", on: \.positionStatus)
                 tracker.update(with: reports, nearestAirport: metadata.nearestAirport)
                 let flying = Set(tracker.aircraft.values.compactMap(\.report.callsign))
                 answers = answers.filter { flying.contains($0.key) }
                 triedRoutes.formIntersection(flying)
+                suggested = suggested.filter { flying.contains($0.key) }
                 delay = policy.succeeded() * thermalFactor
             } catch {
                 guard current == generation else { return }
                 delay = policy.failed(error)
+                note((error as? FetchError)?.explanation ?? "FAILED", on: \.positionStatus)
             }
             lastDelay = delay
             nextFetch = Date().addingTimeInterval(delay)
             isFetching = false
             render(Date())
         }
+    }
+
+    private func note(_ text: String, on path: ReferenceWritableKeyPath<RadarViewModel, String>) {
+        if self[keyPath: path] != text { self[keyPath: path] = text }
     }
 
     /// A hot phone does less work until it cools down.
@@ -220,9 +285,9 @@ final class RadarViewModel: ObservableObject {
         if let featured {
             panel.set(.aircraft(PanelFormatter.panel(
                 for: featured.plane, metadata: metadata.metadata(for: featured.plane.report),
-                route: featured.plane.report.callsign.map { RouteLookupService.hasPublishedRoute($0) ? answers[$0] : .notListed } ?? .notListed,
-                isRoutePending: featured.plane.report.callsign.map { answers[$0] == nil && !triedRoutes.contains($0) && RouteLookupService.hasPublishedRoute($0) } ?? false,
-                position: featured.position, observer: here, speedInKmh: configuration.speedInKilometresPerHour)))
+                route: featured.plane.report.callsign.map { answers[$0] ?? suggested[$0].map { .found([$0]) } ?? .notListed } ?? .notListed,
+                isRoutePending: featured.plane.report.callsign.map { answers[$0] == nil && suggested[$0] == nil && !triedRoutes.contains($0) && RouteLookupService.hasPublishedRoute($0) } ?? false,
+                position: featured.position, observer: here, isMetric: configuration.isMetric)))
         } else if link == .offline {
             panel.set(.noData)
         } else if link == .connecting {
@@ -253,11 +318,19 @@ final class RadarViewModel: ObservableObject {
             answers[callsign] = SimulatedProvider.route(for: callsign)
             #else
             askingRoutes.insert(callsign)
+            let builtIn = metadata.builtInRoute(for: callsign)
+            if let builtIn, !triedRoutes.contains(callsign) { suggested[callsign] = builtIn }
             Task {
                 let answer = await routes.route(for: callsign)
                 askingRoutes.remove(callsign)
                 triedRoutes.insert(callsign)
-                if let answer { answers[callsign] = answer }
+                note(await routes.status, on: \.routeStatus)
+                // Online answers first, the built-in list last. Without a connection the list is enough.
+                switch answer {
+                case .found(let sources)?: answers[callsign] = .found(sources + [builtIn].compactMap { $0 })
+                case .notListed?: answers[callsign] = builtIn.map { .found([$0]) } ?? .notListed
+                case nil: break
+                }
             }
             #endif
         }

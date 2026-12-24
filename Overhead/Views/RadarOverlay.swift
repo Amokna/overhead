@@ -15,18 +15,23 @@ enum RadarOverlay {
         let here = Coordinate(latitude: centre.latitude, longitude: centre.longitude)
         var corners = [45.0, 135, 225, 315].map { Geo.destination(from: here, bearing: $0, distanceKm: c.radarRadiusKm * 4).location }
         let tint = c.mapTintStrength > 0 ? MKPolygon(coordinates: &corners, count: corners.count) : nil
-        let rings = c.showsRadarRings ? c.ringDistancesKm.map { MKCircle(center: centre, radius: $0 * 1000) } : []
+        let rings = c.showsRadarRings ? distances(c).map { MKCircle(center: centre, radius: $0 * 1000) } : []
         return (tint, rings)
     }
+
+    /// The even rings, plus one marking what counts as overhead.
+    private static func distances(_ c: AppConfiguration) -> [Double] { Array(Set(c.ringDistancesKm + [c.overheadRadiusKm])).sorted() }
 
     static func markers(around centre: CLLocationCoordinate2D, airports: [Airport], configuration c: AppConfiguration) -> [Marker] {
         let here = Coordinate(latitude: centre.latitude, longitude: centre.longitude)
         var markers = [Marker(.observer, "", centre)]
         markers += airports.filter { Geo.distanceKm($0.coordinate, here) < c.radarRadiusKm }.map { Marker(.airport, $0.code, $0.coordinate.location) }
         if c.showsRadarRings {
-            markers += c.ringDistancesKm.enumerated().filter { $0.offset % 2 == 0 }.map { _, km in
+            // Every other ring, plus the overhead one when there is room for its number.
+            let labelled = c.ringDistancesKm.enumerated().filter { $0.offset % 2 == 0 || $0.element == c.overheadRadiusKm }.map(\.element)
+            markers += Set(labelled + (c.overheadRadiusKm >= c.radarRadiusKm * 0.1 ? [c.overheadRadiusKm] : [])).map { km in
                 // The overhead ring is labelled to the east; aircraft names need the space above.
-                Marker(.ringLabel, "\(Int(km))", Geo.destination(from: here, bearing: km == c.overheadRadiusKm ? 90 : 0, distanceKm: km - (km > c.overheadRadiusKm ? 0.9 : 0)).location)
+                Marker(.ringLabel, "\(Int(km))", Geo.destination(from: here, bearing: km == c.overheadRadiusKm ? 90 : 0, distanceKm: km - (km >= c.radarRadiusKm ? c.radarRadiusKm * 0.036 : 0)).location)
             }
         }
         return markers

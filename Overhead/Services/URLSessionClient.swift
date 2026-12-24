@@ -11,7 +11,7 @@ final class URLSessionClient: HTTPClient {
         settings.requestCachePolicy = .reloadIgnoringLocalCacheData
         settings.urlCache = nil
         settings.httpShouldSetCookies = false
-        settings.httpAdditionalHeaders = ["User-Agent": "OverheadTracker/1.0 (personal desk display)", "Accept": "application/json"]
+        settings.httpAdditionalHeaders = ["User-Agent": "OverheadTracker/1.1 (https://github.com/Amokna/overhead)", "Accept": "*/*"]
         session = URLSession(configuration: settings)
     }
 
@@ -23,7 +23,7 @@ final class URLSessionClient: HTTPClient {
         } catch let error as FetchError {
             throw error
         } catch {
-            throw FetchError.unreachable
+            throw FetchError.unreachable((error as NSError).code)
         }
     }
 }

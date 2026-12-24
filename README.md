@@ -1,6 +1,6 @@
 # Overhead
 
-A dedicated aircraft radar display for an iPhone SE (1st generation) on iOS 15. It shows a live map of nearby aircraft and picks the one overhead by itself: type, route, registration, phase, altitude and speed. No buttons, no account, no server, no monthly cost.
+A dedicated aircraft radar display for an iPhone SE (1st generation) on iOS 15. It shows a live map of nearby aircraft and picks the one overhead by itself: type, route, registration, phase, altitude and speed. No account, no server, no monthly cost, and nothing to press unless you want to.
 
 ## Build it (no Mac needed)
 
@@ -18,15 +18,18 @@ Standard GitHub machines are free for public repositories. Private repositories 
 
 The app uses only public Apple features and asks for no special permissions, so ordinary Apple signing also works.
 
+## Use it
+
+- **HELP** opens the manual: what every line, colour and symbol means.
+- **MENU** opens the settings: location, how often it switches aircraft, distances, what is shown, units, and the state of the data services.
+- **Tap an aircraft on the map** to see that one for a minute.
+- **Tap the aircraft type or its photo** to read about that model.
+
 ## Set your location
 
-It starts at Toronto Pearson. Your real location is set on the phone and is never part of the code or the build.
+It starts at Toronto Pearson. Open **MENU > CHANGE LOCATION** and type a city, address or coordinates, or use the phone's own location. It is saved on the phone only and is never part of the code or the build. The flight data service gets it rounded to about one kilometre. Apple looks up the places you type.
 
-Type this in Safari's address bar with your own numbers, then choose **Open**:
-
-    overhead://location?lat=43.6532&lon=-79.3832&elev=100
-
-`elev` is your height above sea level in metres and can be left out. The app stays at this place until you open another link. Requests to the flight data service round the location to about one kilometre.
+This link in Safari does the same: `overhead://location?lat=43.6532&lon=-79.3832&elev=100`
 
 ## Keep it running
 
@@ -36,9 +39,9 @@ Type this in Safari's address bar with your own numbers, then choose **Open**:
 
 ## Change settings
 
-Everything is in `Overhead/Configuration/AppConfiguration.swift`: ranges, timing, units, colours, font sizes, night hours, brightness and data provider. Change it on GitHub and a new build starts.
+Most choices are in the app under **MENU**. Colours, font sizes, night hours, brightness, the data provider and the starting values are in `Overhead/Configuration/AppConfiguration.swift`. Change that on GitHub and a new build starts.
 
-Aircraft on the ground are hidden by default (`showsGroundedAircraft`), because an airport would fill the map.
+Aircraft on the ground are hidden by default, because an airport would fill the map.
 
 ## What the screen means
 
@@ -60,11 +63,14 @@ Between updates, aircraft are moved along their track for at most 30 seconds. Al
 |---|---|---|
 | [adsb.fi](https://adsb.fi) | Positions, registration, type | Personal, non-commercial use, 1 request a second, credit and link required. The app asks every 15 seconds |
 | [adsb.lol](https://adsb.lol) | Optional replacement | Its server reported a limit of 500 requests a day, so the app asks at most every 3 minutes |
-| [adsbdb](https://www.adsbdb.com) | Routes | Looked up only for aircraft on show, remembered for 12 hours |
+| [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | About 632,000 built-in routes, airline names | CC0, public domain |
+| [adsb.lol](https://vrs-standing-data.adsb.lol) and [adsbdb](https://www.adsbdb.com) | Newer routes | Looked up only for aircraft on show, remembered for 12 hours |
+| [FAA Aircraft Characteristics Database](https://www.faa.gov/airports/engineering/aircraft_char_database) | Aircraft sizes | US government work |
+| [Wikipedia](https://en.wikipedia.org) | One photo per kind of aircraft | Free licences, credited on the aircraft page. Fetched once by the phone, then kept |
 | [OurAirports](https://ourairports.com/data/) | `Airports.json` | Public domain |
 | [Departure Mono](https://departuremono.com) | Font | SIL Open Font License, included |
 
-`AircraftTypes.json` and `Airlines.json` were written for this project. Add a line to teach the app a new one. The adsb.fi terms do not mention round-the-clock use either way. Not for navigation.
+Add a line to `AircraftTypes.json` or `Airlines.json` to teach the app a new one. The built-in routes date from December 2026. The adsb.fi terms do not mention round-the-clock use either way. Not for navigation.
 
 ## Simulation build
 
@@ -100,4 +106,6 @@ Do these once:
 | TrollStore won't install it | Make sure you chose the `.ipa` file, not a zip |
 | The location link does nothing | Open Overhead once first, and check that the link starts with `overhead://` |
 | Text looks smooth, not pixelated | The font didn't load. Check that `DepartureMono-Regular.otf` is in `Resources/Fonts` |
+| ROUTE UNKNOWN on airline flights | Look at **MENU > STATUS**. The built-in list works without the online services, but some flights are in neither |
+| No aircraft photo | It needs Wikipedia once per model. The app tries again after 10 minutes |
 | NO LINK but Wi-Fi works | The data service may be down. The app keeps trying, up to 5 minutes apart |

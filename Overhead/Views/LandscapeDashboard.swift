@@ -1,13 +1,14 @@
 import SwiftUI
 
 struct LandscapeDashboard: View {
-    let model: RadarViewModel
+    @ObservedObject var model: RadarViewModel
     let layout: DashboardLayout
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderView(status: model.status, title: "OVERHEAD TRACKER", radiusKm: model.configuration.radarRadiusKm)
+            HeaderView(status: model.status, title: "OVERHEAD TRACKER", radiusKm: model.configuration.radarRadiusKm, open: { model.page = $0 })
                 .frame(height: layout.header)
+                .zIndex(1) // its buttons reach a little below the strip
             HStack(spacing: 0) {
                 RadarPanel(model: model)
                     .frame(width: layout.map.width, height: layout.map.height)

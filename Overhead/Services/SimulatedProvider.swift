@@ -24,8 +24,8 @@ struct SimulatedProvider: AircraftDataProvider {
     static func route(for callsign: String) -> RouteLookupService.Answer {
         let yyz = FlightRoute.Stop(code: "YYZ", city: "TORONTO", coordinate: Coordinate(latitude: 43.6772, longitude: -79.6306))
         switch callsign {
-        case "ACA103": return .found(FlightRoute(origin: yyz, destination: .init(code: "YVR", city: "VANCOUVER", coordinate: Coordinate(latitude: 49.1939, longitude: -123.184))))
-        case "BAW99": return .found(FlightRoute(origin: .init(code: "LHR", city: "LONDON", coordinate: Coordinate(latitude: 51.4706, longitude: -0.4619)), destination: yyz))
+        case "ACA103": return .found([[FlightRoute(origin: yyz, destination: .init(code: "YVR", city: "VANCOUVER", coordinate: Coordinate(latitude: 49.1939, longitude: -123.184)))]])
+        case "BAW99": return .found([[FlightRoute(origin: .init(code: "LHR", city: "LONDON", coordinate: Coordinate(latitude: 51.4706, longitude: -0.4619)), destination: yyz)]])
         default: return .notListed
         }
     }

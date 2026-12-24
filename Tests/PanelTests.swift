@@ -3,7 +3,7 @@ import XCTest
 
 final class PanelTests: XCTestCase {
     func panel(_ r: AircraftReport, route: RouteLookupService.Answer? = .notListed, kmh: Bool = false) -> AircraftPanel {
-        PanelFormatter.panel(for: Aircraft(report: r), metadata: bundledMetadata().metadata(for: r), route: route, position: r.coordinate, observer: pearson, speedInKmh: kmh)
+        PanelFormatter.panel(for: Aircraft(report: r), metadata: bundledMetadata().metadata(for: r), route: route, position: r.coordinate, observer: pearson, isMetric: kmh)
     }
 
     func testRequiredFields() {
@@ -11,7 +11,7 @@ final class PanelTests: XCTestCase {
         XCTAssertEqual([p.callsign, p.airline, p.typeCode, p.model, p.registration], ["ACA103", "AIR CANADA", "B789", "BOEING 787-9", "C-FVND"])
         XCTAssertEqual([p.altitude, p.altitudeUnit, p.verticalRate, p.speed, p.speedUnit, p.distance], ["4,250", "FT", "↑ +1,250 FPM", "240", "KT", "3.5 KM N"])
         XCTAssertNil(p.route)
-        XCTAssertEqual(panel(report(), kmh: true).speed, "444"); XCTAssertEqual(panel(report(rate: -850)).verticalRate, "↓ -850 FPM"); XCTAssertEqual(panel(report()).verticalRate, "→ LEVEL")
+        XCTAssertEqual(panel(report(), kmh: true).speed, "444"); XCTAssertEqual(panel(report(altitude: 10_000), kmh: true).altitude, "3,048"); XCTAssertEqual(panel(report(rate: -850)).verticalRate, "↓ -850 FPM"); XCTAssertEqual(panel(report()).verticalRate, "→ LEVEL")
     }
 
     func testNothingIsInvented() {
@@ -50,6 +50,41 @@ final class PanelTests: XCTestCase {
         XCTAssertLessThanOrEqual(w("APPROACHING", f.medium) + w("EST. PHASE", f.tiny) + 10, inner)
         XCTAssertLessThanOrEqual(w("↑ +1,250 FPM", f.small), 152); XCTAssertLessThanOrEqual(w("35,000", f.large) + w(" FT", f.small), 162)
         XCTAssertLessThanOrEqual(w("22:10", f.clock), inner)
+    }
+
+    func testHiddenRowsGiveTheirSpaceAway() {
+        for (route, phase) in [(true, false), (false, true), (false, false)] {
+            let rows = DashboardLayout.infoRows(height: 272, showsRoute: route, showsPhase: phase)
+            XCTAssertEqual(rows.reduce(0, +), 272); XCTAssertEqual(rows[2] > 0, route); XCTAssertEqual(rows[3] > 0, phase); XCTAssertGreaterThan(rows[0], 70)
+        }
+    }
+
+    func testAircraftFacts() {
+        let types = bundledMetadata().types
+        XCTAssertEqual(types["B789"]?.facts.first, ["WINGSPAN", "60.1 M / 197 FT"]); XCTAssertEqual(types["B789"]?.kind, "LARGE AIRCRAFT")
+        XCTAssertTrue(types["B789"]!.facts.contains(["ENGINES", "2 × JET"])); XCTAssertEqual(types["R44"]?.facts, [])
+        XCTAssertTrue(types.values.allSatisfy { !($0.page ?? "").isEmpty })
+    }
+
+    func testSettingsSurviveAndStaySensible() throws {
+        let defaults = UserDefaults(suiteName: "overhead-settings")!
+        defaults.removePersistentDomain(forName: "overhead-settings")
+        XCTAssertEqual(UserSettings.load(from: defaults), UserSettings())
+        var s = UserSettings(); s.selectionDuration = 10; s.showsRoute = false; s.overheadRadiusKm = 25; s.radarRadiusKm = 10
+        s.save(to: defaults); XCTAssertEqual(UserSettings.load(from: defaults), s)
+        let c = s.applied()
+        XCTAssertEqual(c.selectionDuration, 10); XCTAssertEqual(c.radarRadiusKm, 25, "the radar always covers the overhead area"); XCTAssertEqual(c.ringDistancesKm, [5, 10, 15, 20, 25])
+        let old = try JSONDecoder().decode(UserSettings.self, from: Data(#"{"selectionDuration":45,"cycles":"broken"}"#.utf8))
+        XCTAssertEqual(old.selectionDuration, 45); XCTAssertEqual(old.cycles, UserSettings().cycles)
+        defaults.removePersistentDomain(forName: "overhead-settings")
+    }
+
+    func testPhotoCredit() {
+        XCTAssertEqual(PhotoSource.fileName(in: Data(#"{"query":{"pages":[{"title":"X","pageimage":"A_b.jpg"}]}}"#.utf8)), "A_b.jpg")
+        let photo = PhotoSource.photo(in: Data(##"{"query":{"pages":[{"imageinfo":[{"thumburl":"https://u.org/a.jpg","extmetadata":{"Artist":{"value":"<a href=\"#\">Ann &amp; Bo</a>"},"LicenseShortName":{"value":"CC BY-SA 4.0"}}}]}]}}"##.utf8))
+        XCTAssertEqual(photo?.credit, "Ann & Bo, CC BY-SA 4.0")
+        XCTAssertNil(PhotoSource.photo(in: Data(#"{"query":{"pages":[{"imageinfo":[{"thumburl":"https://u.org/a.jpg","extmetadata":{}}]}]}}"#.utf8)), "no licence, no photo")
+        XCTAssertEqual(PhotoSource.pageURL("Boeing 777")?.host, "en.wikipedia.org")
     }
 
     func testAges() { XCTAssertEqual(PanelFormatter.age(98), "01:38"); XCTAssertEqual(PanelFormatter.age(7_260), "2H 1M"); XCTAssertEqual(PanelFormatter.kilometres(11.94), "11.9 KM") }

@@ -2,8 +2,8 @@ import Foundation
 
 /// Every adjustable setting lives here. Change a value, push to GitHub, install the new build.
 ///
-/// The observer location is the one setting that can also be changed on the phone, so your home
-/// coordinates never have to enter the repository. See "Set your location" in README.md.
+/// These are the starting values. The location and the most useful choices can also be changed in
+/// the app itself, and are then kept on the phone, so your home never has to enter the repository.
 struct AppConfiguration {
     static let current = AppConfiguration()
 
@@ -38,7 +38,8 @@ struct AppConfiguration {
     var dataProvider: ProviderKind = .adsbFi
 
     // MARK: Units
-    var speedInKilometresPerHour = false
+    /// False: feet and knots. True: metres and km/h.
+    var isMetric = false
 
     // MARK: Day and night (local time, 24 hour clock; brightness 0 to 1)
     /// When false, the app never touches the screen brightness, day or night.

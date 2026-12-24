@@ -2,14 +2,17 @@ import SwiftUI
 
 struct HeaderView: View {
     @ObservedObject var status: Store<StatusBarContent>
-    let title: String
+    let title: String?
     let radiusKm: Double?
+    let open: (Page) -> Void
 
     var body: some View {
         let p = Theme.palette, size = Theme.sizes.small
         HStack(spacing: 0) {
-            Line(title, size, p.headerText, height: 20)
-            Spacer(minLength: 4)
+            if let title {
+                Line(title, size, p.headerText, height: 20)
+                Spacer(minLength: 4)
+            }
             Line(status.value.time, size, p.headerText, height: 20)
             if let radiusKm {
                 Spacer(minLength: 4)
@@ -17,10 +20,23 @@ struct HeaderView: View {
             }
             Spacer(minLength: 4)
             indicator
+            button("HELP", .help)
+            button("MENU", .settings).padding(.leading, 1)
         }
         .padding(.leading, 8)
         .frame(maxHeight: .infinity)
         .background(Color(hex: p.header))
+    }
+
+    private func button(_ title: String, _ page: Page) -> some View {
+        Button { open(page) } label: {
+            Line(title, Theme.sizes.small, Theme.palette.header, height: 20)
+                .padding(.horizontal, 7)
+                .frame(maxHeight: .infinity)
+                .background(Color(hex: Theme.palette.headerText))
+                .contentShape(Rectangle().inset(by: -9)) // easier to hit than it looks
+        }
+        .buttonStyle(.plain)
     }
 
     private var indicator: some View {

@@ -5,9 +5,9 @@ import XCTest
 let pearson = Coordinate(latitude: 43.6777, longitude: -79.6248)
 let start = Date(timeIntervalSince1970: 1_800_000_000)
 
-func resource(_ name: String) -> Data? {
+func resource(_ name: String, _ type: String = "json") -> Data? {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    return try? Data(contentsOf: root.appendingPathComponent("Overhead/Resources/\(name).json"))
+    return try? Data(contentsOf: root.appendingPathComponent("Overhead/Resources/\(name).\(type)"))
 }
 
 func bundledMetadata() -> MetadataService {

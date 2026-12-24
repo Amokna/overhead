@@ -1,0 +1,54 @@
+name: Screenshots
+
+# Runs the simulation build at the iPhone SE's screen size and keeps pictures of every page.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Overhead/Views/**", "Overhead/OverheadApp.swift", ".github/workflows/screens.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project Overhead.xcodeproj -scheme Overhead -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="SIMULATION" TARGETED_DEVICE_FAMILY="1,2" CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|BUILD"
+      - name: Take pictures
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          print(next(x['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if 'iPad Air 11' in x['name']))")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Overhead.app
+          mkdir shots
+          shot() {
+            xcrun simctl terminate "$ID" com.overhead.tracker || true
+            xcrun simctl launch "$ID" com.overhead.tracker -screen "$2" -page "$3"
+            sleep "$4"; xcrun simctl io "$ID" screenshot "shots/$1.png"
+          }
+          shot warmup landscape none 25
+          shot tracking landscape none 15
+          shot help landscape help 5
+          shot settings landscape settings 5
+          shot location landscape location 5
+          shot type landscape type 15
+          shot portrait portrait none 12
+          shot idle landscape idle 8
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: shots

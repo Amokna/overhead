@@ -41,6 +41,12 @@ final class GeometryTests: XCTestCase {
         }
     }
 
+    func testTypedCoordinates() {
+        XCTAssertEqual(ObserverLocation.coordinates(in: "43.65, -79.38"), Coordinate(latitude: 43.65, longitude: -79.38))
+        XCTAssertEqual(ObserverLocation.coordinates(in: "43.65 -79.38"), Coordinate(latitude: 43.65, longitude: -79.38))
+        for place in ["Toronto", "10 King Street", "43.65", "99, 10", "1 2 3"] { XCTAssertNil(ObserverLocation.coordinates(in: place), place) }
+    }
+
     func testLocationIsRemembered() {
         let defaults = UserDefaults(suiteName: "overhead-tests")!
         defaults.removePersistentDomain(forName: "overhead-tests")

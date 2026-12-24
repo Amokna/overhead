@@ -25,14 +25,23 @@ struct AircraftSelectionService {
     private(set) var selected: String?
     private var since = Date.distantPast
     private var lastShown: [String: Date] = [:]
+    private var pinned: (hex: String, until: Date)?
 
     init(radiusKm: Double, duration: TimeInterval, cycles: Bool) {
         self.radiusKm = radiusKm; self.duration = duration; self.cycles = cycles
     }
 
-    mutating func reset() { selected = nil; lastShown = [:]; since = .distantPast }
+    /// Someone tapped an aircraft on the map: show it for a while, wherever it is.
+    mutating func pin(_ hex: String, until: Date) { pinned = (hex, until) }
+
+    mutating func reset() { selected = nil; pinned = nil; lastShown = [:]; since = .distantPast }
 
     mutating func choose(from all: [Candidate], at now: Date) -> String? {
+        if let pin = pinned {
+            if now < pin.until, all.contains(where: { $0.hex == pin.hex }) { return pin.hex == selected ? pin.hex : show(pin.hex, now) }
+            pinned = nil
+            since = .distantPast
+        }
         // The current aircraft gets a little extra room, so it can't flicker at the edge.
         let eligible = all.filter { $0.distanceKm <= ($0.hex == selected ? radiusKm * 1.1 : radiusKm) }.sorted { ($0.score, $0.hex) < ($1.score, $1.hex) }
         lastShown = lastShown.filter { now.timeIntervalSince($0.value) < 1_800 }

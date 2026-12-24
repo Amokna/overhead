@@ -6,6 +6,8 @@ struct AircraftPanel: Equatable {
     var airline: String
     var typeCode: String
     var model: String
+    /// Wikipedia article for the photo, when the type is known.
+    var photoPage: String?
     var registration: String
     /// "YYZ → YVR", or nil for ROUTE UNKNOWN.
     var route: String?
@@ -33,27 +35,30 @@ enum PanelContent: Equatable {
 }
 
 enum PanelFormatter {
-    static func panel(for plane: Aircraft, metadata: AircraftMetadata, route: RouteLookupService.Answer?, isRoutePending: Bool = false, position: Coordinate, observer: Coordinate, speedInKmh: Bool) -> AircraftPanel {
+    static func panel(for plane: Aircraft, metadata: AircraftMetadata, route: RouteLookupService.Answer?, isRoutePending: Bool = false, position: Coordinate, observer: Coordinate, isMetric: Bool) -> AircraftPanel {
         let r = plane.report
         var found: FlightRoute?
-        if case .found(let candidate)? = route, candidate.isPlausible(for: r.coordinate, phase: plane.phase) { found = candidate }
+        var listedAirline: String?
+        if case .found(let sources)? = route {
+            found = FlightRoute.best(in: sources, position: r.coordinate, phase: plane.phase, track: r.trackDegrees)
+            listedAirline = sources.joined().compactMap(\.airline).first
+        }
         let airlineFlight = r.callsign.map(RouteLookupService.hasPublishedRoute) ?? false
-        let listed: FlightRoute? = { if case .found(let any)? = route { return any }; return nil }()
-        let airline = metadata.airline ?? listed?.airline ?? (r.isMilitary ? "MILITARY" : airlineFlight ? "AIRLINE UNKNOWN" : "PRIVATE / OTHER")
+        let airline = metadata.airline ?? listedAirline ?? (r.isMilitary ? "MILITARY" : airlineFlight ? "AIRLINE UNKNOWN" : "PRIVATE / OTHER")
         let distance = Geo.distanceKm(observer, position)
         return AircraftPanel(
             callsign: plane.displayName, airline: airline,
-            typeCode: r.typeCode ?? "UNKNOWN", model: metadata.model ?? "MODEL UNKNOWN",
+            typeCode: r.typeCode ?? "UNKNOWN", model: metadata.model ?? "MODEL UNKNOWN", photoPage: metadata.page,
             registration: r.registration ?? "UNKNOWN",
             route: found.map { "\($0.origin.code) → \($0.destination.code)" },
             cities: found.map { "\($0.origin.city) → \($0.destination.city)" } ?? "",
             isRoutePending: isRoutePending,
             phase: plane.phase,
-            altitude: r.isOnGround ? "GROUND" : r.altitudeFeet.map(Units.grouped) ?? "---",
-            altitudeUnit: r.isOnGround || r.altitudeFeet == nil ? "" : "FT",
+            altitude: r.isOnGround ? "GROUND" : r.altitudeFeet.map { Units.grouped(isMetric ? $0 * Units.metresPerFoot : $0) } ?? "---",
+            altitudeUnit: r.isOnGround || r.altitudeFeet == nil ? "" : isMetric ? "M" : "FT",
             verticalRate: verticalRate(r),
-            speed: r.groundSpeedKnots.map { Units.grouped(speedInKmh ? Units.kilometresPerHour(knots: $0) : $0) } ?? "---",
-            speedUnit: r.groundSpeedKnots == nil ? "" : speedInKmh ? "KM/H" : "KT",
+            speed: r.groundSpeedKnots.map { Units.grouped(isMetric ? Units.kilometresPerHour(knots: $0) : $0) } ?? "---",
+            speedUnit: r.groundSpeedKnots == nil ? "" : isMetric ? "KM/H" : "KT",
             distance: kilometres(distance) + " " + Geo.compassPoint(Geo.bearing(from: observer, to: position)))
     }
 

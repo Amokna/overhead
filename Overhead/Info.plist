@@ -20,6 +20,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>LSRequiresIPhoneOS</key><true/>
+	<key>NSLocationWhenInUseUsageDescription</key><string>Used once, when you ask, to centre the radar on you. It stays on this phone.</string>
 	<key>UIAppFonts</key><array><string>DepartureMono-Regular.otf</string></array>
 	<key>UIApplicationSceneManifest</key>
 	<dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>

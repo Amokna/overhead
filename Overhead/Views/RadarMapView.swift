@@ -12,7 +12,7 @@ struct RadarPanel: View {
         GeometryReader { box in
             // Apple's logo and legal notice sit along the bottom of the map: nothing may cover them.
             ZStack(alignment: .topLeading) {
-                RadarMapView(planes: model.radar, observer: model.observer, airports: model.metadata.nearbyAirports, configuration: model.configuration)
+                RadarMapView(planes: model.radar, observer: model.observer, airports: model.metadata.nearbyAirports, configuration: model.configuration, tapped: model.show)
                 scaleBar(pointsPerKm: FixedMapView.pointsPerKm(in: box.size, radiusKm: model.configuration.radarRadiusKm))
                     .padding(6)
                 if let age = dataAge.value {
@@ -25,10 +25,13 @@ struct RadarPanel: View {
         .clipped()
     }
 
+    /// One ring's width: 5 km on a 25 km radar.
+    private var scaleKm: CGFloat { CGFloat(max(1, (model.configuration.radarRadiusKm / 5).rounded())) }
+
     private func scaleBar(pointsPerKm: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Line("5 KM", Theme.sizes.tiny, Theme.palette.registration, height: 13)
-            Color.white.frame(width: pointsPerKm * 5, height: 1)
+            Line("\(Int(scaleKm)) KM", Theme.sizes.tiny, Theme.palette.registration, height: 13)
+            Color.white.frame(width: pointsPerKm * scaleKm, height: 1)
         }
     }
 }
@@ -36,7 +39,7 @@ struct RadarPanel: View {
 /// A map that never moves: north up, fixed on the observer, sized to fit the outer ring.
 final class FixedMapView: MKMapView {
     var observer = CLLocationCoordinate2D() { didSet { needsRegion = true; setNeedsLayout() } }
-    var radiusKm = 25.0
+    var radiusKm = 25.0 { didSet { if radiusKm != oldValue { needsRegion = true; setNeedsLayout() } } }
     private var needsRegion = true
     private var fittedSize = CGSize.zero
 
@@ -59,8 +62,9 @@ struct RadarMapView: UIViewRepresentable {
     let observer: ObserverLocation
     let airports: [Airport]
     let configuration: AppConfiguration
+    let tapped: (String) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(configuration: configuration) }
+    func makeCoordinator() -> Coordinator { Coordinator(configuration: configuration, tapped: tapped) }
 
     func makeUIView(context: Context) -> FixedMapView {
         let map = FixedMapView()
@@ -73,15 +77,19 @@ struct RadarMapView: UIViewRepresentable {
         map.showsCompass = false
         map.showsScale = false
         map.showsUserLocation = false
-        map.isUserInteractionEnabled = false
-        map.radiusKm = configuration.radarRadiusKm
+        // Taps are allowed, moving the map is not.
+        map.isScrollEnabled = false
+        map.isZoomEnabled = false
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        map.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:))))
         map.register(AircraftAnnotationView.self, forAnnotationViewWithReuseIdentifier: AircraftAnnotationView.identifier)
         map.register(MarkerView.self, forAnnotationViewWithReuseIdentifier: MarkerView.identifier)
         return map
     }
 
     func updateUIView(_ map: FixedMapView, context: Context) {
-        context.coordinator.place(observer, airports: airports, on: map)
+        context.coordinator.place(observer, airports: airports, configuration: configuration, on: map)
         context.coordinator.update(planes.value, on: map)
     }
 
@@ -92,17 +100,34 @@ struct RadarMapView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
-        private let configuration: AppConfiguration
+        private var configuration: AppConfiguration
+        private var drawn: [Double] = []
+        private let tapped: (String) -> Void
         private var observer: ObserverLocation?
         private var shown: [String: AircraftAnnotation] = [:]
         private var trail: MKPolyline?
         private var trailPoints: [Coordinate] = []
 
-        init(configuration: AppConfiguration) { self.configuration = configuration }
+        init(configuration: AppConfiguration, tapped: @escaping (String) -> Void) { self.configuration = configuration; self.tapped = tapped }
 
-        /// Draws the still parts once, and again only if the location changes.
-        func place(_ next: ObserverLocation, airports: [Airport], on map: FixedMapView) {
-            guard next != observer else { return }
+        /// Picks the nearest aircraft within a fingertip of the tap.
+        @objc func tap(_ gesture: UITapGestureRecognizer) {
+            guard let map = gesture.view as? MKMapView else { return }
+            let finger = gesture.location(in: map)
+            let near = shown.values.map { plane -> (String, CGFloat) in
+                let point = map.convert(plane.coordinate, toPointTo: map)
+                return (plane.hex, hypot(point.x - finger.x, point.y - finger.y))
+            }.filter { $0.1 < 30 }
+            if let hit = near.min(by: { $0.1 < $1.1 }) { tapped(hit.0) }
+        }
+
+        /// Draws the still parts once, and again only if the location, ranges or rings change.
+        func place(_ next: ObserverLocation, airports: [Airport], configuration c: AppConfiguration, on map: FixedMapView) {
+            let look = [c.radarRadiusKm, c.overheadRadiusKm, c.showsRadarRings ? 1 : 0]
+            guard next != observer || look != drawn else { return }
+            configuration = c
+            drawn = look
+            map.radiusKm = c.radarRadiusKm
             observer = next
             map.removeAnnotations(map.annotations)
             map.removeOverlays(map.overlays)

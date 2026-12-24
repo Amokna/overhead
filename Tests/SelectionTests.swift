@@ -59,6 +59,15 @@ final class SelectionTests: XCTestCase {
         XCTAssertLessThanOrEqual(changes, 2)
     }
 
+    func testTappedAircraftIsShownThenLetGo() {
+        var s = service()
+        XCTAssertEqual(s.choose(from: [plane("a", 2), plane("far", 20)], at: at(0)), "a")
+        s.pin("far", until: at(61))
+        XCTAssertEqual(s.choose(from: [plane("a", 2), plane("far", 20)], at: at(1)), "far"); XCTAssertEqual(s.choose(from: [plane("a", 0.2), plane("far", 21)], at: at(60)), "far")
+        XCTAssertEqual(s.choose(from: [plane("a", 2), plane("far", 22)], at: at(62)), "a")
+        s.pin("gone", until: at(200)); XCTAssertEqual(s.choose(from: [plane("a", 2)], at: at(63)), "a")
+    }
+
     func testCandidateGeometry() {
         let home = ObserverLocation(latitude: pearson.latitude, longitude: pearson.longitude, elevationMetres: 0)
         let r = report(km: 1, bearing: 0, altitude: 3_281, track: 180)

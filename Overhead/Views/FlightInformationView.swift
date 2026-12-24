@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The right hand side: aircraft details, or the clock when nothing is overhead.
 struct InformationPanel: View {
+    @ObservedObject var model: RadarViewModel
     @ObservedObject var panel: Store<PanelContent>
     @ObservedObject var dataAge: Store<String?>
     let clock: Store<ClockContent>
@@ -9,6 +10,7 @@ struct InformationPanel: View {
     let isCompact: Bool
 
     init(model: RadarViewModel, height: CGFloat, isCompact: Bool) {
+        self.model = model
         panel = model.panel; dataAge = model.dataAge; clock = model.clock
         self.height = height; self.isCompact = isCompact
     }
@@ -16,7 +18,9 @@ struct InformationPanel: View {
     var body: some View {
         switch panel.value {
         case .aircraft(let aircraft):
-            FlightInformationView(content: aircraft, height: height, isCompact: isCompact)
+            FlightInformationView(content: aircraft, photos: model.photos, settings: model.settings, height: height, isCompact: isCompact) {
+                model.page = .aircraftType(code: aircraft.typeCode, name: aircraft.model)
+            }
                 .opacity(dataAge.value == nil ? 1 : 0.62)
         case .idle(let idle):
             IdleView(state: .scanning(idle), clock: clock, isCompact: isCompact)
@@ -30,19 +34,26 @@ struct InformationPanel: View {
 
 struct FlightInformationView: View {
     let content: AircraftPanel
+    @ObservedObject var photos: PhotoStore
+    let settings: UserSettings
     let height: CGFloat
     let isCompact: Bool
+    let openType: () -> Void
 
     var body: some View {
-        let rows = DashboardLayout.infoRows(height: height)
+        let rows = DashboardLayout.infoRows(height: height, showsRoute: settings.showsRoute, showsPhase: settings.showsPhase)
         VStack(spacing: 0) {
             name.frame(height: rows[0])
             Rule()
-            type.frame(height: rows[1] - 1)
-            Rule()
-            route.frame(height: rows[2] - 1)
-            Rule()
-            phase.frame(height: rows[3] - 1)
+            Button(action: openType) { type.contentShape(Rectangle()) }.buttonStyle(.plain).frame(height: rows[1] - 1)
+            if settings.showsRoute {
+                Rule()
+                route.frame(height: rows[2] - 1)
+            }
+            if settings.showsPhase {
+                Rule()
+                phase.frame(height: rows[3] - 1)
+            }
             Rule()
             numbers.frame(height: rows[4] - 1)
         }
@@ -54,6 +65,29 @@ struct FlightInformationView: View {
     private var large: Double { isCompact ? s.large - 5.5 : s.large }
 
     private var name: some View {
+        HStack(spacing: 0) {
+            callsign
+            if settings.showsPhoto, let picture = content.photoPage.flatMap({ photos.pictures[$0] }) {
+                Button(action: openType) {
+                    Image(uiImage: picture.image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: isCompact ? 80 : 96)
+                        .frame(maxHeight: .infinity)
+                        .clipped()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .onAppear { loadPhoto() }
+        .onChange(of: content.photoPage) { _ in loadPhoto() }
+        .onChange(of: settings.showsPhoto) { _ in loadPhoto() }
+    }
+
+    private func loadPhoto() { if settings.showsPhoto { photos.load(content.photoPage) } }
+
+    private var callsign: some View {
         VStack(alignment: .leading, spacing: 0) {
             Line(content.callsign, isCompact ? s.large : s.callsign, p.primary, height: isCompact ? 34 : 46)
             Line(content.airline, s.small, p.airline, height: 18)
@@ -68,7 +102,11 @@ struct FlightInformationView: View {
                 Spacer(minLength: 0)
                 Line(content.registration, s.medium, p.registration, height: isCompact ? 21 : 25)
             }
-            Line(content.model, s.small, p.aircraftType, height: isCompact ? 16 : 18)
+            HStack(spacing: 8) {
+                Line(content.model, s.small, p.aircraftType, height: isCompact ? 16 : 18)
+                Spacer(minLength: 0)
+                Line("TAP FOR INFO", s.tiny, p.secondary, height: 14)
+            }
         }
         .leading()
     }

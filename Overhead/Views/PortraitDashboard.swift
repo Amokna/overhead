@@ -1,13 +1,14 @@
 import SwiftUI
 
 struct PortraitDashboard: View {
-    let model: RadarViewModel
+    @ObservedObject var model: RadarViewModel
     let layout: DashboardLayout
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderView(status: model.status, title: "OVERHEAD", radiusKm: nil)
+            HeaderView(status: model.status, title: nil, radiusKm: nil, open: { model.page = $0 })
                 .frame(height: layout.header)
+                .zIndex(1)
             RadarPanel(model: model)
                 .frame(width: layout.map.width, height: layout.map.height)
             Rule()

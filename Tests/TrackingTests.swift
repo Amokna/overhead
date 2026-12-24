@@ -37,7 +37,7 @@ final class TrackingTests: XCTestCase {
 
     func testBackoffAndRecovery() {
         var p = RefreshPolicy(interval: 15, maximumBackoff: 300)
-        XCTAssertEqual((0..<7).map { _ in p.failed(FetchError.unreachable) }, [15, 30, 60, 120, 240, 300, 300])
+        XCTAssertEqual((0..<7).map { _ in p.failed(FetchError.unreachable()) }, [15, 30, 60, 120, 240, 300, 300])
         XCTAssertEqual(p.succeeded(), 15); XCTAssertEqual(p.failed(FetchError.badStatus(500)), 15)
         XCTAssertEqual(p.failed(FetchError.rateLimited(retryAfter: 900)), 900)
         XCTAssertEqual(p.failed(FetchError.rateLimited(retryAfter: nil)), 60)

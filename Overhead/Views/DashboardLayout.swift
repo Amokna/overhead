@@ -27,10 +27,11 @@ struct DashboardLayout: Equatable {
         }
     }
 
-    /// Heights of the five rows of the aircraft panel: name, type, route, phase, numbers.
-    static func infoRows(height: CGFloat) -> [CGFloat] {
-        let shares: [CGFloat] = [70, 47, 55, 32, 68]
-        var rows = shares.map { ($0 / 272 * height).rounded(.down) }
+    /// Heights of the aircraft panel's rows: name, type, route, phase, numbers.
+    /// A row that is switched off gets no height, and the others share the space.
+    static func infoRows(height: CGFloat, showsRoute: Bool = true, showsPhase: Bool = true) -> [CGFloat] {
+        let shares: [CGFloat] = [70, 47, showsRoute ? 55 : 0, showsPhase ? 32 : 0, 68], total = shares.reduce(0, +)
+        var rows = shares.map { ($0 / total * height).rounded(.down) }
         rows[4] = height - rows[0...3].reduce(0, +)
         return rows
     }

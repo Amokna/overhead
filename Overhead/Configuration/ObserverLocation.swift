@@ -23,6 +23,14 @@ struct ObserverLocation: Codable, Equatable {
         if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key) }
     }
 
+    /// Reads "43.65, -79.38", with a comma or a space between. Nil means it is a place name.
+    static func coordinates(in text: String) -> Coordinate? {
+        let parts = text.split { $0 == "," || $0 == " " || $0 == ";" }.compactMap { Double($0) }
+        let words = text.split { $0 == "," || $0 == " " || $0 == ";" }.count
+        guard words == 2, parts.count == 2, abs(parts[0]) <= 85, abs(parts[1]) <= 180 else { return nil }
+        return Coordinate(latitude: parts[0], longitude: parts[1])
+    }
+
     /// Reads `overhead://location?lat=43.65&lon=-79.38&elev=100`. Returns nil for anything else.
     static func parse(_ url: URL) -> ObserverLocation? {
         guard url.scheme?.lowercased() == "overhead", url.host?.lowercased() == "location",
