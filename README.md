@@ -1,6 +1,6 @@
 # Overhead
 
-A dedicated aircraft radar display for an iPhone SE (1st generation) on iOS 15. It shows a live map of nearby aircraft and picks the one overhead by itself: type, route, registration, phase, altitude and speed. No account, no server, no monthly cost, and nothing to press unless you want to.
+An aircraft radar display for iPhone and Android, first made for an iPhone SE (1st generation) on iOS 15. It fits itself to any phone or tablet, upright or sideways. It shows a live map of nearby aircraft and picks the one overhead by itself: type, route, registration, phase, altitude and speed. No account, no server, no monthly cost, and nothing to press unless you want to.
 
 ## Build it (no Mac needed)
 
@@ -18,21 +18,33 @@ Standard GitHub machines are free for public repositories. Private repositories 
 
 The app uses only public Apple features and asks for no special permissions, so ordinary Apple signing also works.
 
+## Android
+
+The Android version is in `android`: the same logic, look, settings and data files, written in Kotlin. It needs Android 8 or newer.
+
+1. The **Build APK** action builds and tests it. `Overhead.apk` is under the run's Artifacts.
+2. Open the APK on the phone. Android asks once for permission to install from that app.
+3. To update, install a newer APK over it. The location and settings are kept.
+
+The key that signs the APK is in this public repository, so that every build can update the last one. Anyone could sign an APK with it, so only install files from people you trust. Before sharing the app widely, replace `android/sideload.keystore` with a key of your own.
+
+On your own computer, with Android Studio: `cd android && ./gradlew :app:assembleRelease`. The tests draw every screen at several phone sizes and save them in `android/pictures`.
+
 ## Use it
 
 - **HELP** opens the manual: what every line, colour and symbol means.
 - **MENU** opens the settings: location, how often it switches aircraft, distances, what is shown, units, and the state of the data services.
-- **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: six ready-made looks, or your own for each part.
+- **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: seven ready-made looks, one of them Christmas with snow, lights and a countdown, or your own for each part.
 - **Tap an aircraft on the map** to see that one for a minute.
 - **Tap the aircraft type or its photo** to read about that model.
 
 ## Set your location
 
-It starts at Toronto Pearson. Open **MENU > CHANGE LOCATION** and type a city, address or coordinates, or use the phone's own location. It is saved on the phone only and is never part of the code or the build. The flight data service gets it rounded to about one kilometre. Apple looks up the places you type.
+It starts at Toronto Pearson. Open **MENU > CHANGE LOCATION** and type a city, address or coordinates, or use the phone's own location. It is saved on the phone only and is never part of the code or the build. The flight data service gets it rounded to about one kilometre. Apple or Google looks up the places you type.
 
 This link in Safari does the same: `overhead://location?lat=43.6532&lon=-79.3832&elev=100`
 
-## Keep it running
+## Keep it running (iPhone)
 
 - **Lock it in place:** turn on Settings > Accessibility > Guided Access, open Overhead, then triple-press the Home button and press Start.
 - **What iOS will not do:** an app cannot start itself after a reboot, a system update, a dead battery or a crash. Open it again by hand. TrollStore does not change this. Turn off automatic updates in Settings > General > Software Update.
@@ -69,6 +81,7 @@ Between updates, aircraft are moved along their track for at most 30 seconds. Al
 | [FAA Aircraft Characteristics Database](https://www.faa.gov/airports/engineering/aircraft_char_database) | Aircraft sizes | US government work |
 | [Wikipedia](https://en.wikipedia.org) | One photo per kind of aircraft | Free licences, credited on the aircraft page. Fetched once by the phone, then kept |
 | [OurAirports](https://ourairports.com/data/) | `Airports.json` | Public domain |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map on Android | ODbL, credit required. Each map picture is kept for 30 days. The iPhone uses Apple's map |
 | [Departure Mono](https://departuremono.com) | Font | SIL Open Font License, included |
 
 Add a line to `AircraftTypes.json` or `Airlines.json` to teach the app a new one. The built-in routes date from December 2026. The adsb.fi terms do not mention round-the-clock use either way. Not for navigation.
