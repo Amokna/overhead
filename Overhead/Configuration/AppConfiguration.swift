@@ -53,6 +53,7 @@ struct AppConfiguration {
 
     // MARK: Look
     var palette = Palette()
+    var headerSize = HeaderSize.full
     var fontSizes = FontSizes()
     /// Tints Apple's dark map toward the palette. 0 leaves the map as Apple draws it.
     var mapTintStrength = 0.45
@@ -64,14 +65,19 @@ struct DayTime: Equatable {
     var minutes: Int { hour * 60 + minute }
 }
 
+/// The yellow strip at the top.
+enum HeaderSize: String, Codable, CaseIterable { case full, small, off }
+
 /// Colours as 0xRRGGBB.
-struct Palette {
+struct Palette: Equatable {
     var background: UInt32 = 0x081C2C
     var secondaryBackground: UInt32 = 0x102D40
     var mapWater: UInt32 = 0x142C3D
     var mapLand: UInt32 = 0x203E46
     var header: UInt32 = 0xE6C94C
     var headerText: UInt32 = 0x081C2C
+    var primaryText: UInt32 = 0x081C2C
+    var warningText: UInt32 = 0x081C2C
     var primary: UInt32 = 0xF2DC62
     var secondary: UInt32 = 0x8AAFC0
     var aircraftType: UInt32 = 0x62D9EB

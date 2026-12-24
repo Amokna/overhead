@@ -79,6 +79,42 @@ final class PanelTests: XCTestCase {
         defaults.removePersistentDomain(forName: "overhead-settings")
     }
 
+    func testTopBarCanShrinkOrGo() {
+        for size in [CGSize(width: 568, height: 320), CGSize(width: 320, height: 568)] {
+            let layouts = HeaderSize.allCases.map { DashboardLayout(size: size, headerSize: $0) }
+            XCTAssertEqual(layouts[2].header, 0); XCTAssertLessThan(layouts[1].header, layouts[0].header); XCTAssertGreaterThan(layouts[2].info.height, layouts[0].info.height)
+            for l in layouts { XCTAssertEqual(l.header + l.footer + (l.isLandscape ? l.map.height : l.map.height + l.info.height), size.height) }
+        }
+    }
+
+    func testClassicColoursAreLeftAlone() {
+        let p = Palette(), r = p.madeReadable()
+        for e in ColourElement.allCases { XCTAssertEqual(r[keyPath: e.path], p[keyPath: e.path], e.rawValue) }
+        XCTAssertEqual(r.headerText, p.headerText); XCTAssertEqual(r.liveOnHeader, p.liveOnHeader)
+    }
+
+    func testTextStaysReadableWhateverIsPicked() {
+        func check(_ s: UserSettings, _ note: String) {
+            let p = s.applied().palette
+            for path in [\Palette.primary, \.secondary, \.aircraftType, \.airline, \.route, \.registration, \.green, \.amber, \.orange, \.grey, \.live, \.warning] { XCTAssertGreaterThanOrEqual(Colours.contrast(p[keyPath: path], p.background), 3, note) }
+            XCTAssertGreaterThanOrEqual(Colours.contrast(p.headerText, p.header), 4.5, note); XCTAssertGreaterThanOrEqual(Colours.contrast(p.primaryText, p.primary), 4.5, note)
+            XCTAssertGreaterThanOrEqual(Colours.contrast(p.primary, p.secondaryBackground), 2.5, note)
+        }
+        for theme in ColourTheme.allCases { var s = UserSettings(); s.theme = theme; check(s, theme.rawValue) }
+        for one in [0x000000, 0xFFFFFF, 0x808080, 0xFF0000, 0x0000FF, 0xFFFF00, 0x00FF00, 0x777777] as [UInt32] {
+            var s = UserSettings()
+            for e in ColourElement.allCases { s.colours[e.rawValue] = one } // everything the same colour
+            check(s, String(one, radix: 16))
+        }
+    }
+
+    func testColourChoicesAreRemembered() throws {
+        var s = UserSettings(); s.theme = .amber; s.colours = ["route": 0x123456]; s.headerSize = .off
+        XCTAssertEqual(try JSONDecoder().decode(UserSettings.self, from: JSONEncoder().encode(s)), s)
+        XCTAssertEqual(s.chosenPalette().route, 0x123456); XCTAssertEqual(s.chosenPalette().header, 0xFFB000)
+        XCTAssertEqual(try JSONDecoder().decode(UserSettings.self, from: Data(#"{"theme":"purple"}"#.utf8)).theme, .classic)
+    }
+
     func testPhotoCredit() {
         XCTAssertEqual(PhotoSource.fileName(in: Data(#"{"query":{"pages":[{"title":"X","pageimage":"A_b.jpg"}]}}"#.utf8)), "A_b.jpg")
         let photo = PhotoSource.photo(in: Data(##"{"query":{"pages":[{"imageinfo":[{"thumburl":"https://u.org/a.jpg","extmetadata":{"Artist":{"value":"<a href=\"#\">Ann &amp; Bo</a>"},"LicenseShortName":{"value":"CC BY-SA 4.0"}}}]}]}}"##.utf8))

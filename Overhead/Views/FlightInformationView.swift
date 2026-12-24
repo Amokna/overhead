@@ -63,6 +63,8 @@ struct FlightInformationView: View {
     private var s: FontSizes { Theme.sizes }
     /// Portrait has less height, so the biggest text steps down one size.
     private var large: Double { isCompact ? s.large - 5.5 : s.large }
+    /// With the top bar off or small, the most important lines grow a step.
+    private var isRoomy: Bool { !isCompact && height >= 280 }
 
     private var name: some View {
         HStack(spacing: 0) {
@@ -89,7 +91,7 @@ struct FlightInformationView: View {
 
     private var callsign: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Line(content.callsign, isCompact ? s.large : s.callsign, p.primary, height: isCompact ? 34 : 46)
+            Line(content.callsign, isCompact ? s.large : isRoomy ? s.callsign + 5.5 : s.callsign, p.primary, height: isCompact ? 34 : isRoomy ? 50 : 46)
             Line(content.airline, s.small, p.airline, height: 18)
         }
         .leading()
@@ -114,7 +116,7 @@ struct FlightInformationView: View {
     @ViewBuilder private var route: some View {
         if let route = content.route {
             VStack(alignment: .leading, spacing: 0) {
-                Line(route, large, p.route, height: isCompact ? 30 : 36)
+                Line(route, isRoomy ? large + 5.5 : large, p.route, height: isCompact ? 30 : isRoomy ? 41 : 36)
                 Line(content.cities, s.tiny, p.route, height: 14)
             }
             .leading()
@@ -125,7 +127,7 @@ struct FlightInformationView: View {
 
     private var phase: some View {
         HStack(spacing: 8) {
-            Line(content.phase.rawValue, s.medium, content.phase.colour(in: p), height: 26)
+            Line(content.phase.rawValue, isRoomy ? s.medium + 5.5 : s.medium, content.phase.colour(in: p), height: 26)
             Spacer(minLength: 0)
             Line("EST. PHASE", s.tiny, p.secondary, height: 14)
         }

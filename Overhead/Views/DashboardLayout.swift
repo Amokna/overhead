@@ -11,16 +11,16 @@ struct DashboardLayout: Equatable {
     var info: CGSize
     var footer: CGFloat
 
-    init(size: CGSize) {
+    init(size: CGSize, headerSize: HeaderSize = .full) {
         isLandscape = size.width > size.height
         let h = size.height
         if isLandscape {
-            header = (h * 0.08).rounded(); footer = (h * 0.07).rounded()
+            header = [.full: (h * 0.08).rounded(), .small: 16, .off: 0][headerSize]!; footer = (h * 0.07).rounded()
             let middle = h - header - footer, mapWidth = (size.width * 0.45).rounded()
             map = CGSize(width: mapWidth, height: middle)
             info = CGSize(width: size.width - mapWidth, height: middle)
         } else {
-            header = (h * 0.07).rounded(); footer = (h * 0.05).rounded()
+            header = [.full: (h * 0.07).rounded(), .small: 22, .off: 0][headerSize]!; footer = (h * 0.05).rounded()
             let mapHeight = (h * 0.48).rounded()
             map = CGSize(width: size.width, height: mapHeight)
             info = CGSize(width: size.width, height: h - header - footer - mapHeight)

@@ -15,6 +15,10 @@ struct UserSettings: Codable, Equatable {
     var showsTrail: Bool
     var showsGrounded: Bool
     var isMetric: Bool
+    var headerSize = HeaderSize.full
+    var theme = ColourTheme.classic
+    /// Colours picked one by one on top of the theme, by element name.
+    var colours: [String: UInt32] = [:]
 
     static let selectionChoices: [Double] = [10, 15, 25, 45, 60, 120]
     static let refreshChoices: [Double] = [10, 15, 30, 60]
@@ -24,7 +28,14 @@ struct UserSettings: Codable, Equatable {
     init(_ c: AppConfiguration = .current) {
         selectionDuration = c.selectionDuration; cycles = c.cyclesAutomatically; refreshInterval = c.refreshInterval
         overheadRadiusKm = c.overheadRadiusKm; radarRadiusKm = c.radarRadiusKm
-        showsRings = c.showsRadarRings; showsTrail = c.showsTrails; showsGrounded = c.showsGroundedAircraft; isMetric = c.isMetric
+        showsRings = c.showsRadarRings; showsTrail = c.showsTrails; showsGrounded = c.showsGroundedAircraft; isMetric = c.isMetric; headerSize = c.headerSize
+    }
+
+    /// The colours in use before anything is adjusted for readability.
+    func chosenPalette(_ classic: Palette = AppConfiguration.current.palette) -> Palette {
+        var p = theme.palette(classic: classic)
+        for element in ColourElement.allCases { if let own = colours[element.rawValue] { p[keyPath: element.path] = own & 0xFFFFFF } }
+        return p
     }
 
     /// Settings saved by an older version may lack newer choices; those keep their defaults.
@@ -36,6 +47,7 @@ struct UserSettings: Codable, Equatable {
         read(.overheadRadiusKm, &overheadRadiusKm); read(.radarRadiusKm, &radarRadiusKm)
         read(.showsPhoto, &showsPhoto); read(.showsRoute, &showsRoute); read(.showsPhase, &showsPhase)
         read(.showsRings, &showsRings); read(.showsTrail, &showsTrail); read(.showsGrounded, &showsGrounded); read(.isMetric, &isMetric)
+        read(.headerSize, &headerSize); read(.theme, &theme); read(.colours, &colours)
     }
 
     /// The configuration the app runs on, with impossible combinations put right.
@@ -49,6 +61,8 @@ struct UserSettings: Codable, Equatable {
         c.retrievalRadiusKm = c.radarRadiusKm * 1.2
         c.ringDistancesKm = (1...5).map { c.radarRadiusKm / 5 * Double($0) }
         c.showsRadarRings = showsRings; c.showsTrails = showsTrail; c.showsGroundedAircraft = showsGrounded; c.isMetric = isMetric
+        c.headerSize = headerSize
+        c.palette = chosenPalette(base.palette).madeReadable()
         return c
     }
 

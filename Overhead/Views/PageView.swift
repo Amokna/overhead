@@ -35,8 +35,8 @@ struct PageView<Content: View>: View {
 /// Text that wraps over several lines.
 struct Paragraph: View {
     let text: String
-    var colour: UInt32 = 0xD5E2E8
-    init(_ text: String, colour: UInt32 = 0xD5E2E8) { self.text = text; self.colour = colour }
+    let colour: UInt32
+    init(_ text: String, colour: UInt32? = nil) { self.text = text; self.colour = colour ?? Theme.palette.registration }
     var body: some View {
         Text(verbatim: text)
             .font(Theme.font(Theme.sizes.small))
@@ -54,7 +54,7 @@ struct BoxButton: View {
     var body: some View {
         let p = Theme.palette
         Button(action: action) {
-            Line(title, Theme.sizes.small, isOn ? p.headerText : p.primary, height: 44)
+            Line(title, Theme.sizes.small, isOn ? p.primaryText : p.primary, height: 44)
                 .padding(.horizontal, 10)
                 .frame(minWidth: 44)
                 .background(Color(hex: isOn ? p.primary : p.secondaryBackground))

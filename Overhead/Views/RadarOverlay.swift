@@ -8,6 +8,8 @@ enum RadarOverlay {
         let kind: Kind
         let text: String
         let coordinate: CLLocationCoordinate2D
+        /// Near the left edge the name goes on the right, so it isn't cut off.
+        var isFarWest = false
         init(_ kind: Kind, _ text: String, _ coordinate: CLLocationCoordinate2D) { self.kind = kind; self.text = text; self.coordinate = coordinate }
     }
 
@@ -25,7 +27,11 @@ enum RadarOverlay {
     static func markers(around centre: CLLocationCoordinate2D, airports: [Airport], configuration c: AppConfiguration) -> [Marker] {
         let here = Coordinate(latitude: centre.latitude, longitude: centre.longitude)
         var markers = [Marker(.observer, "", centre)]
-        markers += airports.filter { Geo.distanceKm($0.coordinate, here) < c.radarRadiusKm }.map { Marker(.airport, $0.code, $0.coordinate.location) }
+        markers += airports.filter { Geo.distanceKm($0.coordinate, here) < c.radarRadiusKm }.map { airport in
+            let marker = Marker(.airport, airport.code, airport.coordinate.location)
+            marker.isFarWest = Geo.distanceKm(here, airport.coordinate) * sin(Geo.bearing(from: here, to: airport.coordinate).radians) < -c.radarRadiusKm * 0.6
+            return marker
+        }
         if c.showsRadarRings {
             // Every other ring, plus the overhead one when there is room for its number.
             let labelled = c.ringDistancesKm.enumerated().filter { $0.offset % 2 == 0 || $0.element == c.overheadRadiusKm }.map(\.element)
@@ -71,16 +77,17 @@ final class MarkerView: MKAnnotationView {
         displayPriority = .required
         zPriority = .min
         subviews.forEach { $0.removeFromSuperview() }
+        let ink = UIColor(hex: Theme.palette.registration)
         switch marker.kind {
         case .observer:
             frame = CGRect(x: 0, y: 0, width: 13, height: 13)
             for bar in [CGRect(x: 0, y: 5.5, width: 13, height: 2), CGRect(x: 5.5, y: 0, width: 2, height: 13)] {
-                let line = UIView(frame: bar); line.backgroundColor = .white; addSubview(line)
+                let line = UIView(frame: bar); line.backgroundColor = ink; addSubview(line)
             }
         case .airport:
             frame = CGRect(x: 0, y: 0, width: 5, height: 5)
-            let box = UIView(frame: bounds); box.layer.borderColor = UIColor.white.cgColor; box.layer.borderWidth = 1; addSubview(box)
-            addText(marker.text, .white, right: -3)
+            let box = UIView(frame: bounds); box.layer.borderColor = ink.cgColor; box.layer.borderWidth = 1; addSubview(box)
+            addText(marker.text, ink, right: marker.isFarWest ? 8 + CGFloat(DashboardLayout.width(of: marker.text, size: Theme.sizes.tiny)) + 4 : -3)
         case .ringLabel:
             frame = CGRect(x: 0, y: 0, width: 1, height: 1)
             addText(marker.text, UIColor(hex: Theme.palette.secondary), right: nil)

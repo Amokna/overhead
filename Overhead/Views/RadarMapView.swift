@@ -16,7 +16,7 @@ struct RadarPanel: View {
                 scaleBar(pointsPerKm: FixedMapView.pointsPerKm(in: box.size, radiusKm: model.configuration.radarRadiusKm))
                     .padding(6)
                 if let age = dataAge.value {
-                    Line("LAST DATA \(age) AGO", Theme.sizes.small, Theme.palette.background, height: 24)
+                    Line("LAST DATA \(age) AGO", Theme.sizes.small, Theme.palette.warningText, height: 24)
                         .frame(maxWidth: .infinity)
                         .background(Color(hex: Theme.palette.warning))
                 }
@@ -31,7 +31,7 @@ struct RadarPanel: View {
     private func scaleBar(pointsPerKm: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Line("\(Int(scaleKm)) KM", Theme.sizes.tiny, Theme.palette.registration, height: 13)
-            Color.white.frame(width: pointsPerKm * scaleKm, height: 1)
+            Color(hex: Theme.palette.registration).frame(width: pointsPerKm * scaleKm, height: 1)
         }
     }
 }
@@ -69,7 +69,7 @@ struct RadarMapView: UIViewRepresentable {
     func makeUIView(context: Context) -> FixedMapView {
         let map = FixedMapView()
         map.delegate = context.coordinator
-        map.overrideUserInterfaceStyle = .dark
+        map.overrideUserInterfaceStyle = Colours.isLight(configuration.palette.background) ? .light : .dark
         map.mapType = .mutedStandard
         map.pointOfInterestFilter = .excludingAll
         map.showsBuildings = false

@@ -15,7 +15,7 @@ let package = Package(
                       "Views/RadarMapView.swift", "Views/AircraftAnnotationView.swift", "Views/RadarOverlay.swift",
                       "Views/FlightInformationView.swift", "Views/HeaderView.swift", "Views/FooterView.swift",
                       "Views/IdleView.swift", "Views/Theme.swift", "Views/PageView.swift", "Views/SettingsView.swift",
-                      "Views/LocationView.swift", "Views/HelpView.swift", "Views/AircraftTypeView.swift", "Services/LocationFinder.swift", "Services/PhotoStore.swift"],
+                      "Views/LocationView.swift", "Views/HelpView.swift", "Views/ColoursView.swift", "Views/AircraftTypeView.swift", "Services/LocationFinder.swift", "Services/PhotoStore.swift"],
             swiftSettings: [.define("SIMULATION")]),
         .testTarget(name: "OverheadTests", dependencies: ["Overhead"], path: "Tests")
     ]

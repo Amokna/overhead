@@ -24,6 +24,13 @@ struct SettingsView: View {
                     kilometres("RADAR SHOWS UP TO", UserSettings.radarChoices, s.radarRadiusKm) { v in model.change { $0.radarRadiusKm = v } }
                 }
                 Group {
+                    heading("LOOK")
+                    ChoiceRow(title: "TOP BAR", choices: [("FULL", HeaderSize.full), ("SMALL", .small), ("OFF", .off)], current: s.headerSize) { v in model.change { $0.headerSize = v } }
+                    if s.headerSize == .off { Paragraph("MENU MOVES TO THE BOTTOM RIGHT CORNER.", colour: Theme.palette.secondary) }
+                    BoxButton(title: "CHANGE COLOURS") { model.page = .colours }.padding(.vertical, 6)
+                    BoxButton(title: "HOW TO READ THIS") { model.page = .help }
+                }
+                Group {
                     heading("ON THE SCREEN")
                     ChoiceRow(title: "AIRCRAFT PHOTO", choices: onOff, current: s.showsPhoto) { v in model.change { $0.showsPhoto = v } }
                     ChoiceRow(title: "ROUTE", choices: onOff, current: s.showsRoute) { v in model.change { $0.showsRoute = v } }

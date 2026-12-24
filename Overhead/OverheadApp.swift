@@ -25,6 +25,10 @@ struct OverheadApp: App {
         switch name {
         case "help": model.page = .help
         case "settings": model.page = .settings
+        case "colours": model.page = .colours
+        case "off": model.change { $0.headerSize = .off; $0.overheadRadiusKm = 5 }
+        case "small": model.change { $0.headerSize = .small; $0.theme = .green }
+        case "daylight": model.change { $0.headerSize = .full; $0.theme = .daylight }
         case "location": model.page = .location
         case "type": model.page = .aircraftType(code: "B789", name: "BOEING 787-9")
         case "idle": model.change { $0.overheadRadiusKm = 1 }

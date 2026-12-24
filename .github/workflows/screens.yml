@@ -40,13 +40,18 @@ jobs:
             sleep "$4"; xcrun simctl io "$ID" screenshot "shots/$1.png"
           }
           shot warmup landscape none 25
-          shot tracking landscape none 15
-          shot help landscape help 5
+          shot tracking landscape none 12
           shot settings landscape settings 5
+          shot colours landscape colours 5
+          shot help landscape help 5
           shot location landscape location 5
-          shot type landscape type 15
-          shot portrait portrait none 12
+          shot type landscape type 12
           shot idle landscape idle 8
+          shot off landscape off 12
+          shot offportrait portrait none 12
+          shot small landscape small 12
+          shot daylight landscape daylight 12
+          shot portrait portrait none 12
       - uses: actions/upload-artifact@v7
         if: always()
         with:

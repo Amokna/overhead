@@ -6,9 +6,11 @@ struct LandscapeDashboard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderView(status: model.status, title: "OVERHEAD TRACKER", radiusKm: model.configuration.radarRadiusKm, open: { model.page = $0 })
-                .frame(height: layout.header)
-                .zIndex(1) // its buttons reach a little below the strip
+            if layout.header > 0 {
+                HeaderView(status: model.status, title: "OVERHEAD TRACKER", radiusKm: model.configuration.radarRadiusKm, isSmall: model.configuration.headerSize == .small, open: { model.page = $0 })
+                    .frame(height: layout.header)
+                    .zIndex(1) // its buttons reach a little below the strip
+            }
             HStack(spacing: 0) {
                 RadarPanel(model: model)
                     .frame(width: layout.map.width, height: layout.map.height)
@@ -16,8 +18,9 @@ struct LandscapeDashboard: View {
                 InformationPanel(model: model, height: layout.info.height, isCompact: false)
                     .frame(width: layout.info.width - 1, height: layout.info.height)
             }
-            FooterView(status: model.status, source: model.provider.name, isCompact: false)
+            FooterView(status: model.status, source: model.provider.name, isCompact: false, menu: layout.header > 0 ? nil : { model.page = .settings })
                 .frame(height: layout.footer)
+                .zIndex(1)
         }
     }
 }

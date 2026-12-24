@@ -12,7 +12,8 @@ extension Color {
 }
 
 enum Theme {
-    static let palette = AppConfiguration.current.palette
+    /// Set from the settings. Views read it when they are drawn, so ContentView redraws them on a change.
+    static var palette = UserSettings.load().applied().palette
     static let sizes = AppConfiguration.current.fontSizes
     private static let fontName = "DepartureMono-Regular"
 

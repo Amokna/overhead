@@ -33,7 +33,7 @@ struct RadarPlane: Equatable {
 
 /// Pages that open on top of the display.
 enum Page: Equatable {
-    case help, settings, location
+    case help, settings, location, colours
     case aircraftType(code: String, name: String)
 }
 
@@ -46,7 +46,10 @@ struct ClockContent: Equatable {
 final class RadarViewModel: ObservableObject {
     @Published private(set) var configuration: AppConfiguration
     @Published private(set) var settings: UserSettings
-    @Published var page: Page?
+    @Published var page: Page? { didSet { if page == nil { redrawIfRecoloured() } } }
+    /// Changes when the display must be drawn again in new colours.
+    @Published private(set) var drawing = 0
+    private var drawnPalette: Palette
     /// One line each about the last contact with the data services.
     @Published private(set) var positionStatus = "NOT USED YET"
     @Published private(set) var routeStatus = "NOT USED YET"
@@ -91,6 +94,8 @@ final class RadarViewModel: ObservableObject {
         let saved = UserSettings.load(), c = saved.applied()
         settings = saved
         configuration = c
+        drawnPalette = c.palette
+        Theme.palette = c.palette
         let client = URLSessionClient(timeout: c.requestTimeout)
         #if SIMULATION
         provider = SimulatedProvider()
@@ -146,6 +151,8 @@ final class RadarViewModel: ObservableObject {
         next.save()
         let old = configuration, c = next.applied()
         configuration = c
+        Theme.palette = c.palette
+        if page == nil { redrawIfRecoloured() }
         selection.duration = c.selectionDuration
         selection.cycles = c.cyclesAutomatically
         selection.radiusKm = c.overheadRadiusKm
@@ -156,6 +163,13 @@ final class RadarViewModel: ObservableObject {
         if c.retrievalRadiusKm > old.retrievalRadiusKm { hurry() }
         nextFetch = min(nextFetch, Date().addingTimeInterval(policy.interval))
         render(Date())
+    }
+
+    /// While a colour is being picked the display behind is left alone; it is redrawn on closing.
+    private func redrawIfRecoloured() {
+        guard drawnPalette != configuration.palette else { return }
+        drawnPalette = configuration.palette
+        drawing += 1
     }
 
     /// Someone tapped an aircraft on the map.

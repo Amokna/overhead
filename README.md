@@ -22,6 +22,7 @@ The app uses only public Apple features and asks for no special permissions, so 
 
 - **HELP** opens the manual: what every line, colour and symbol means.
 - **MENU** opens the settings: location, how often it switches aircraft, distances, what is shown, units, and the state of the data services.
+- **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: six ready-made looks, or your own for each part.
 - **Tap an aircraft on the map** to see that one for a minute.
 - **Tap the aircraft type or its photo** to read about that model.
 
@@ -39,7 +40,7 @@ This link in Safari does the same: `overhead://location?lat=43.6532&lon=-79.3832
 
 ## Change settings
 
-Most choices are in the app under **MENU**. Colours, font sizes, night hours, brightness, the data provider and the starting values are in `Overhead/Configuration/AppConfiguration.swift`. Change that on GitHub and a new build starts.
+Most choices are in the app under **MENU**. Font sizes, the classic colours, night hours, brightness, the data provider and the starting values are in `Overhead/Configuration/AppConfiguration.swift`. Change that on GitHub and a new build starts.
 
 Aircraft on the ground are hidden by default, because an airport would fill the map.
 

@@ -4,19 +4,23 @@ struct HeaderView: View {
     @ObservedObject var status: Store<StatusBarContent>
     let title: String?
     let radiusKm: Double?
+    let isSmall: Bool
     let open: (Page) -> Void
 
+    private var size: Double { isSmall ? Theme.sizes.tiny : Theme.sizes.small }
+    private var height: CGFloat { isSmall ? 14 : 20 }
+
     var body: some View {
-        let p = Theme.palette, size = Theme.sizes.small
+        let p = Theme.palette
         HStack(spacing: 0) {
             if let title {
-                Line(title, size, p.headerText, height: 20)
+                Line(title, size, p.headerText, height: height)
                 Spacer(minLength: 4)
             }
-            Line(status.value.time, size, p.headerText, height: 20)
+            Line(status.value.time, size, p.headerText, height: height)
             if let radiusKm {
                 Spacer(minLength: 4)
-                Line("\(Int(radiusKm)) KM", size, p.headerText, height: 20)
+                Line("\(Int(radiusKm)) KM", size, p.headerText, height: height)
             }
             Spacer(minLength: 4)
             indicator
@@ -30,11 +34,11 @@ struct HeaderView: View {
 
     private func button(_ title: String, _ page: Page) -> some View {
         Button { open(page) } label: {
-            Line(title, Theme.sizes.small, Theme.palette.header, height: 20)
+            Line(title, size, Theme.palette.header, height: height)
                 .padding(.horizontal, 7)
                 .frame(maxHeight: .infinity)
                 .background(Color(hex: Theme.palette.headerText))
-                .contentShape(Rectangle().inset(by: -9)) // easier to hit than it looks
+                .contentShape(Rectangle().inset(by: isSmall ? -14 : -9)) // easier to hit than it looks
         }
         .buttonStyle(.plain)
     }
@@ -51,8 +55,8 @@ struct HeaderView: View {
             }
         }()
         return HStack(spacing: 6) {
-            Color(hex: square).frame(width: 9, height: 9)
-            Line(label, Theme.sizes.small, filled == nil ? p.headerText : 0xFFFFFF, height: 20)
+            Color(hex: square).frame(width: isSmall ? 7 : 9, height: isSmall ? 7 : 9)
+            Line(label, size, filled == nil ? p.headerText : 0xFFFFFF, height: height)
         }
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
