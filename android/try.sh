@@ -3,7 +3,6 @@
 set -e
 mkdir -p shots; APP=com.overhead.tracker; N=$1
 adb install -r Overhead.apk
-adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put system accelerometer_rotation 0
 shot() { adb exec-out screencap -p > "shots/$N-$1.png"; }
