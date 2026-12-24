@@ -73,10 +73,17 @@ final class PanelTests: XCTestCase {
         var s = UserSettings(); s.selectionDuration = 10; s.showsRoute = false; s.overheadRadiusKm = 25; s.radarRadiusKm = 10
         s.save(to: defaults); XCTAssertEqual(UserSettings.load(from: defaults), s)
         let c = s.applied()
-        XCTAssertEqual(c.selectionDuration, 10); XCTAssertEqual(c.radarRadiusKm, 25, "the radar always covers the overhead area"); XCTAssertEqual(c.ringDistancesKm, [5, 10, 15, 20, 25])
+        XCTAssertEqual(c.selectionDuration, 10); XCTAssertEqual(c.radarRadiusKm, 10); XCTAssertEqual(c.retrievalRadiusKm, 30, "zoomed in, the whole overhead area is still fetched"); XCTAssertEqual(c.ringDistancesKm, [2, 4, 6, 8, 10])
         let old = try JSONDecoder().decode(UserSettings.self, from: Data(#"{"selectionDuration":45,"cycles":"broken"}"#.utf8))
         XCTAssertEqual(old.selectionDuration, 45); XCTAssertEqual(old.cycles, UserSettings().cycles)
         defaults.removePersistentDomain(forName: "overhead-settings")
+    }
+
+    func testZoomGoesInStepsAndStopsAtTheEnds() {
+        var s = UserSettings(); s.radarRadiusKm = 25
+        XCTAssertEqual(s.zoomed(in: true), 10); XCTAssertEqual(s.zoomed(in: false), 50)
+        s.radarRadiusKm = 5; XCTAssertNil(s.zoomed(in: true))
+        s.radarRadiusKm = 100; XCTAssertNil(s.zoomed(in: false))
     }
 
     func testTopBarCanShrinkOrGo() {

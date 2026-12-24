@@ -6,6 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -23,6 +26,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -239,9 +244,30 @@ private fun RadarMap(model: OverheadModel, snow: Boolean, modifier: Modifier) {
             detectTapGestures { tap ->
                 model.radar.map { it to projection.place(it.position).let { (x, y) -> hypot(x - tap.x, y - tap.y) } }.filter { it.second < 30 * unit }.minByOrNull { it.second }?.let { model.show(it.first.hex) }
             }
+        }.pointerInput(Unit) {
+            // Every clear spread or squeeze of the fingers is one step.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false); var spread = 1f
+                do {
+                    val event = awaitPointerEvent(); spread *= event.calculateZoom()
+                    if (event.changes.count { it.pressed } > 1) event.changes.forEach { it.consume() }
+                    if (spread > 1.4f || spread < 0.7f) { model.zoom(spread > 1); spread = 1f }
+                } while (event.changes.any { it.pressed })
+            }
         }) { aircraft(model.radar, p, projection, unit, face, s.theme == Theme.CHRISTMAS) }
         if (snow) Snow()
+        // In the corner, outside the rings and clear of the map credit.
+        Column(Modifier.align(Alignment.BottomEnd).padding(2.dp)) { ZoomButton("+", "Zoom in", true, model); ZoomButton("-", "Zoom out", false, model) }
         model.dataAge?.let { Box(Modifier.fillMaxWidth().background(p.warning.colour()), Alignment.Center) { Line("LAST DATA $it AGO", Pixel.SMALL, p.warningText, 24f) } }
+    }
+}
+
+@Composable
+private fun ZoomButton(sign: String, name: String, closer: Boolean, model: OverheadModel) {
+    val p = LocalPalette.current; val usable = model.settings.zoomed(closer) != null
+    // The space around the box also counts, so it is easier to hit than it looks.
+    Box(Modifier.semantics { contentDescription = name }.press { model.zoom(closer) }.padding(start = 10.dp, top = 2.dp, end = 2.dp, bottom = 2.dp).alpha(if (usable) 1f else 0.35f).size(32.dp).background(p.strip.colour().copy(alpha = 0.85f)), Alignment.Center) {
+        Line(sign, Pixel.MEDIUM, p.primary, 32f)
     }
 }
 

@@ -28,7 +28,8 @@ struct HelpView: View {
                 }
                 Group {
                     heading("THE RADAR")
-                    item("+", p.registration, "YOU. NORTH IS UP.")
+                    item("+ AND -", p.primary, "ZOOM IN AND OUT, FROM 5 TO 100 KM. PINCHING THE MAP DOES THE SAME.")
+                    item("WHITE CROSS", p.registration, "YOU, ALWAYS IN THE MIDDLE. NORTH IS UP.")
                     item("YELLOW RING", p.primary, "INSIDE IT COUNTS AS OVERHEAD. OTHER RINGS SHOW DISTANCE IN KM.")
                     item("YELLOW AIRCRAFT", p.primary, "THE ONE IN THE DETAILS. ITS NOSE SHOWS WHERE IT IS GOING.")
                     item("OUTLINED AIRCRAFT", p.aircraftType, "ITS POSITION IS OLD.")

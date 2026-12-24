@@ -24,6 +24,8 @@ struct OverheadApp: App {
     private func openPage(_ name: String?) {
         switch name {
         case "help": model.page = .help
+        case "zoomin": model.change { $0.radarRadiusKm = 10 }
+        case "zoomout": model.change { $0.radarRadiusKm = 50 }
         case "settings": model.page = .settings
         case "colours": model.page = .colours
         case "off": model.change { $0.headerSize = .off; $0.overheadRadiusKm = 5 }

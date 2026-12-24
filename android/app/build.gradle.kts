@@ -11,8 +11,8 @@ android {
         applicationId = "com.overhead.tracker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.3"
+        versionCode = 2
+        versionName = "1.4"
     }
     // A shared key, so every build can be installed over the last one. It is public on purpose and
     // proves nothing about who made an APK: only install files from people you trust.

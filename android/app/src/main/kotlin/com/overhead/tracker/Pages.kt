@@ -57,7 +57,7 @@ fun SettingsPage(model: OverheadModel) = PageFrame("SETTINGS", { model.page = nu
     Choices("GET NEW POSITIONS EVERY", times(10, 15, 30, 60), s.refreshSeconds) { v -> model.change { it.copy(refreshSeconds = v) } }
     Heading("DISTANCE")
     Choices("COUNTS AS OVERHEAD WITHIN", distances(3, 5, 10, 15, 25), s.overheadKm) { v -> model.change { it.copy(overheadKm = v) } }
-    Choices("RADAR SHOWS UP TO", distances(10, 25, 50, 100), s.radarKm) { v -> model.change { it.copy(radarKm = v) } }
+    Choices("RADAR SHOWS UP TO", distances(*Settings.RADAR_CHOICES.toIntArray()), s.radarKm) { v -> model.change { it.copy(radarKm = v) } }
     Heading("LOOK")
     Choices("TOP BAR", listOf("FULL" to HeaderSize.FULL, "SMALL" to HeaderSize.SMALL, "OFF" to HeaderSize.OFF), s.headerSize) { v -> model.change { it.copy(headerSize = v) } }
     if (s.headerSize == HeaderSize.OFF) Paragraph("MENU MOVES TO THE BOTTOM RIGHT CORNER.", p.secondary)
@@ -96,7 +96,8 @@ fun HelpPage(close: () -> Unit) = PageFrame("HOW TO READ THIS", close) {
     item("TAKEOFF, CLIMBING", p.green, "GOING UP"); item("CRUISING", p.aircraftType, "LEVEL")
     item("DESCENDING, APPROACHING", p.amber, "COMING DOWN"); item("LANDING", p.orange, "ABOUT TO TOUCH DOWN")
     Heading("THE RADAR")
-    item("+", p.registration, "YOU. NORTH IS UP.")
+    item("+ AND -", p.primary, "ZOOM IN AND OUT, FROM 5 TO 100 KM. PINCHING THE MAP DOES THE SAME.")
+    item("CROSS", p.registration, "YOU, ALWAYS IN THE MIDDLE. NORTH IS UP.")
     item("BRIGHT RING", p.primary, "INSIDE IT COUNTS AS OVERHEAD. OTHER RINGS SHOW DISTANCE IN KM.")
     item("RINGED AIRCRAFT", p.primary, "THE ONE IN THE DETAILS. ITS NOSE SHOWS WHERE IT IS GOING.")
     item("OUTLINED AIRCRAFT", p.aircraftType, "ITS POSITION IS OLD.")

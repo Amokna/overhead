@@ -22,7 +22,7 @@ object WebHttp : Http {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
-            c.setRequestProperty("User-Agent", "OverheadTracker/1.3 Android (https://github.com/Amokna/overhead)")
+            c.setRequestProperty("User-Agent", "OverheadTracker/1.4 Android (https://github.com/Amokna/overhead)")
             val status = c.responseCode
             Reply(status, (if (status < 400) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0), c.getHeaderField("Retry-After"))
         } finally { c.disconnect() }

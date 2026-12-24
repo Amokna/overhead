@@ -19,6 +19,8 @@ size 1080x2400 420
 adb shell input tap 1030 130; sleep 4; shot menu
 adb shell input keyevent BACK; sleep 2
 adb shell am start -a android.intent.action.VIEW -d "'overhead://location?lat=51.47&lon=-0.45'"; sleep 25; shot london
+# The minus button, in the corner of the map.
+adb shell input tap 1003 979; sleep 12; shot zoomout
 adb shell input keyevent HOME; sleep 3; adb shell am start -W -n $APP/.MainActivity; sleep 5; shot back
 # The Christmas look, through MENU, is covered by the drawing tests.
 adb shell dumpsys meminfo $APP | grep -E "TOTAL" | head -2

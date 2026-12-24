@@ -35,6 +35,7 @@ On your own computer, with Android Studio: `cd android && ./gradlew :app:assembl
 - **HELP** opens the manual: what every line, colour and symbol means.
 - **MENU** opens the settings: location, how often it switches aircraft, distances, what is shown, units, and the state of the data services.
 - **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: seven ready-made looks, one of them Christmas with snow, lights and a countdown, or your own for each part.
+- **Zoom** with + and - on the map, or by pinching it: 5, 10, 25, 50 or 100 km around you.
 - **Tap an aircraft on the map** to see that one for a minute.
 - **Tap the aircraft type or its photo** to read about that model.
 

@@ -5,6 +5,7 @@ import SwiftUI
 struct RadarPanel: View {
     @ObservedObject var model: RadarViewModel
     @ObservedObject private var dataAge: Store<String?>
+    @Environment(\.uiScale) private var k
 
     init(model: RadarViewModel) { self.model = model; dataAge = model.dataAge }
 
@@ -12,9 +13,10 @@ struct RadarPanel: View {
         GeometryReader { box in
             // Apple's logo and legal notice sit along the bottom of the map: nothing may cover them.
             ZStack(alignment: .topLeading) {
-                RadarMapView(planes: model.radar, observer: model.observer, airports: model.metadata.nearbyAirports, configuration: model.configuration, tapped: model.show)
+                RadarMapView(planes: model.radar, observer: model.observer, airports: model.metadata.nearbyAirports, configuration: model.configuration, tapped: model.show, pinched: model.zoom)
                 scaleBar(pointsPerKm: FixedMapView.pointsPerKm(in: box.size, radiusKm: model.configuration.radarRadiusKm))
                     .padding(6)
+                zoomButtons.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 if let age = dataAge.value {
                     Line("LAST DATA \(age) AGO", Theme.sizes.small, Theme.palette.warningText, height: 24)
                         .frame(maxWidth: .infinity)
@@ -23,6 +25,31 @@ struct RadarPanel: View {
             }
         }
         .clipped()
+    }
+
+    /// In the corner, outside the rings and clear of Apple's logo.
+    private var zoomButtons: some View {
+        VStack(spacing: 0) {
+            zoomButton("+", "Zoom in", closer: true)
+            zoomButton("-", "Zoom out", closer: false)
+        }
+        .padding(2 * k)
+    }
+
+    private func zoomButton(_ sign: String, _ name: String, closer: Bool) -> some View {
+        let isUsable = model.settings.zoomed(in: closer) != nil
+        return Button { model.zoom(in: closer) } label: {
+            Line(sign, Theme.sizes.medium, Theme.palette.primary, height: 32)
+                .frame(width: 32 * k)
+                .background(Color(hex: Theme.palette.secondaryBackground).opacity(0.85))
+                .opacity(isUsable ? 1 : 0.35)
+                .padding(2 * k)
+                .padding(.leading, 8 * k) // easier to hit than it looks
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isUsable)
+        .accessibilityLabel(name)
     }
 
     /// One ring's width: 5 km on a 25 km radar.
@@ -63,8 +90,9 @@ struct RadarMapView: UIViewRepresentable {
     let airports: [Airport]
     let configuration: AppConfiguration
     let tapped: (String) -> Void
+    let pinched: (Bool) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(configuration: configuration, tapped: tapped) }
+    func makeCoordinator() -> Coordinator { Coordinator(configuration: configuration, tapped: tapped, pinched: pinched) }
 
     func makeUIView(context: Context) -> FixedMapView {
         let map = FixedMapView()
@@ -77,12 +105,13 @@ struct RadarMapView: UIViewRepresentable {
         map.showsCompass = false
         map.showsScale = false
         map.showsUserLocation = false
-        // Taps are allowed, moving the map is not.
+        // You stay in the middle: the map can be tapped and zoomed in steps, but not moved.
         map.isScrollEnabled = false
         map.isZoomEnabled = false
         map.isRotateEnabled = false
         map.isPitchEnabled = false
         map.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:))))
+        map.addGestureRecognizer(UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:))))
         map.register(AircraftAnnotationView.self, forAnnotationViewWithReuseIdentifier: AircraftAnnotationView.identifier)
         map.register(MarkerView.self, forAnnotationViewWithReuseIdentifier: MarkerView.identifier)
         return map
@@ -104,12 +133,22 @@ struct RadarMapView: UIViewRepresentable {
         private var configuration: AppConfiguration
         private var drawn: [Double] = []
         private let tapped: (String) -> Void
+        private let pinched: (Bool) -> Void
         private var observer: ObserverLocation?
         private var shown: [String: AircraftAnnotation] = [:]
         private var trail: MKPolyline?
         private var trailPoints: [Coordinate] = []
 
-        init(configuration: AppConfiguration, tapped: @escaping (String) -> Void) { self.configuration = configuration; self.tapped = tapped }
+        init(configuration: AppConfiguration, tapped: @escaping (String) -> Void, pinched: @escaping (Bool) -> Void) {
+            self.configuration = configuration; self.tapped = tapped; self.pinched = pinched
+        }
+
+        /// Every clear spread or squeeze of the fingers is one step.
+        @objc func pinch(_ gesture: UIPinchGestureRecognizer) {
+            guard gesture.state == .changed, gesture.scale > 1.4 || gesture.scale < 0.7 else { return }
+            pinched(gesture.scale > 1)
+            gesture.scale = 1
+        }
 
         /// Picks the nearest aircraft within a fingertip of the tap.
         @objc func tap(_ gesture: UITapGestureRecognizer) {

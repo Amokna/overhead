@@ -177,6 +177,11 @@ final class RadarViewModel: ObservableObject {
         drawing += 1
     }
 
+    /// One step closer or farther, from the buttons or a pinch.
+    func zoom(in closer: Bool) {
+        if let distance = settings.zoomed(in: closer) { change { $0.radarRadiusKm = distance } }
+    }
+
     /// Someone tapped an aircraft on the map.
     func show(_ hex: String) {
         let now = Date()

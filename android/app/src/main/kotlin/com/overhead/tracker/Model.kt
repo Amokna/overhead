@@ -112,10 +112,13 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
         policy.intervalMs = next.refreshSeconds * 1000L
         newTracker().let { tracker.staleMs = it.staleMs; tracker.removeMs = it.removeMs }
         // A wider radar needs more aircraft; a small pause keeps repeated taps from flooding the service.
-        if (next.radarRadius > old.radarRadius) { generation++; isFetching = false; lastDelay = 3000; nextFetch = now() + 3000 }
+        if (next.fetchRadius > old.fetchRadius) { generation++; isFetching = false; lastDelay = 3000; nextFetch = now() + 3000 }
         nextFetch = min(nextFetch, now() + policy.intervalMs)
         render(now())
     }
+
+    /** One step closer or farther, from the buttons or a pinch. */
+    fun zoom(closer: Boolean) { settings.zoomed(closer)?.let { km -> change { it.copy(radarKm = km) } } }
 
     /** Someone tapped an aircraft on the map: show it for a minute, wherever it is. */
     fun show(hex: String) { selector.pin(hex, now() + max(60_000L, settings.switchSeconds * 1000L)); render(now()) }
@@ -155,7 +158,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
 
     private fun fetch() {
         isFetching = true
-        val current = generation; val centre = observer.position; val km = settings.radarRadius * 1.2
+        val current = generation; val centre = observer.position; val km = settings.fetchRadius
         scope.launch {
             val result = runCatching { positions.near(centre, km) }
             result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
@@ -208,7 +211,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
             link == Link.CONNECTING -> Panel.Connecting
             else -> Panel.Idle(inRange.size, inRange.firstOrNull { !it.plane.report.onGround }?.let { Units.tenths(it.km) + " KM" })
         }
-        radar = placed.filter { it.km <= s.radarRadius * 1.2 }.take(40).map {
+        radar = placed.filter { it.km <= s.fetchRadius }.take(40).map {
             val isSelected = it.plane.report.hex == selected
             RadarPlane(it.plane.report.hex, it.plane.name, it.at, (it.plane.report.track ?: 0.0).toFloat(), data.details(it.plane.report).shape, isSelected, it.stale || link == Link.OFFLINE,
                 if (isSelected && s.showsTrail) it.plane.trail.map { p -> p.position } else emptyList())

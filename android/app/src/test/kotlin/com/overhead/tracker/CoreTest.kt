@@ -108,6 +108,12 @@ class CoreTest {
         }
     }
 
+    @Test fun zoomsInSteps() {
+        val s = Settings(radarKm = 25); assertEquals(10, s.zoomed(true)); assertEquals(50, s.zoomed(false))
+        assertNull(Settings(radarKm = 5).zoomed(true)); assertNull(Settings(radarKm = 100).zoomed(false))
+        assertEquals(30.0, Settings(radarKm = 5, overheadKm = 25).fetchRadius, 0.001)
+    }
+
     @Test fun readsPlacesAndCredits() {
         assertEquals(Coordinate(43.65, -79.38), Observer.coordinates("43.65, -79.38")); assertNull(Observer.coordinates("10 King St")); assertNull(Observer.coordinates("99, 10"))
         assertEquals("Ann & Bo", PhotoService.plain("<a href='x'>Ann</a> &amp; Bo"))

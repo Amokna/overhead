@@ -96,8 +96,11 @@ data class Settings(
     val showsGrounded: Boolean = false, val isMetric: Boolean = false, val headerSize: HeaderSize = HeaderSize.FULL, val theme: Theme = Theme.CLASSIC,
     val showsSnow: Boolean = true, val colours: Map<Part, Int> = emptyMap()
 ) {
-    /** The radar always covers the overhead area. */
-    val radarRadius get() = max(radarKm, overheadKm).toDouble()
+    val radarRadius get() = radarKm.toDouble()
+    /** Zoomed in close, the overhead area can be larger than the map. Its aircraft are still needed. */
+    val fetchRadius get() = max(radarKm, overheadKm) * 1.2
+    /** The next distance the map can show, or null at either end. */
+    fun zoomed(closer: Boolean) = if (closer) RADAR_CHOICES.lastOrNull { it < radarKm } else RADAR_CHOICES.firstOrNull { it > radarKm }
     val chosenPalette get() = colours.entries.fold(theme.palette) { p, (part, colour) -> part.set(p, colour and 0xFFFFFF) }
     val palette get() = chosenPalette.readable()
 
@@ -109,6 +112,8 @@ data class Settings(
     }.toString()
 
     companion object {
+        val RADAR_CHOICES = listOf(5, 10, 25, 50, 100)
+
         /** Anything missing or unreadable keeps its default. */
         fun fromJson(text: String?): Settings {
             val o = runCatching { JSONObject(text!!) }.getOrNull() ?: return Settings(); val d = Settings()

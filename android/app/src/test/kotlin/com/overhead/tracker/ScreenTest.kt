@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Looper
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.snapshots.Snapshot
@@ -84,6 +85,28 @@ class ScreenTest {
     }
     private fun movingClearsOldAircraft() { val m = open("740x360"); m.move(Coordinate(51.5, -0.1), null); pass(300); assertNotEquals(173.0, m.observer.elevationMetres, 0.1); Thread.sleep(2500); pass(3000); assertEquals(Panel.Idle(0, null), m.panel); m.stop() }
 
+    /** Sends real touches to the screen, in units of the layout. */
+    private fun touch(action: Int, vararg at: Pair<Float, Float>) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val ids = at.indices.map { i -> MotionEvent.PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER } }.toTypedArray()
+        val spots = at.map { (px, py) -> MotionEvent.PointerCoords().apply { x = px; y = py; pressure = 1f; size = 1f } }.toTypedArray()
+        activity.window.decorView.dispatchTouchEvent(MotionEvent.obtain(now, now, action, at.size, ids, spots, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)); pass(50)
+    }
+    private fun zoom() {
+        val m = open("568x320", 160); m.change { Settings() }; pass(500)
+        fun tap(x: Float, y: Float) { touch(MotionEvent.ACTION_DOWN, x to y); touch(MotionEvent.ACTION_UP, x to y); pass(500) }
+        val x = 255.6f - 20; val out = 320f - 22 - 20; val closer = out - 36
+        tap(x, closer); assertEquals(10, m.settings.radarKm); save("zoom-in"); tap(x, closer); assertEquals(5, m.settings.radarKm); tap(x, closer); assertEquals(5, m.settings.radarKm)
+        repeat(3) { tap(x, out) }; assertEquals(50, m.settings.radarKm); pass(4000); save("zoom-out")
+        val two = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        fun pinch(from: Float, to: Float) {
+            touch(MotionEvent.ACTION_DOWN, 130f - from to 150f); touch(two, 130f - from to 150f, 130f + from to 150f)
+            for (i in 1..10) { val d = from + (to - from) * i / 10; touch(MotionEvent.ACTION_MOVE, 130f - d to 150f, 130f + d to 150f) }
+            touch(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 130f - to to 150f, 130f + to to 150f); touch(MotionEvent.ACTION_UP, 130f - to to 150f)
+        }
+        pinch(40f, 62f); assertEquals(25, m.settings.radarKm); pinch(60f, 38f); assertEquals(50, m.settings.radarKm)
+        m.change { Settings() }; m.stop()
+    }
     /** One test, because Compose keeps its drawing clock from the first test in a process. */
-    @Test fun drawsEveryScreen() { smallPhone(); phoneSideways(); phoneUpright(); tallUprightChristmas(); tabletChristmas(); squareFoldable(); tinyPhone(); clocks(); online = true; pages(); movingClearsOldAircraft() }
+    @Test fun drawsEveryScreen() { zoom(); smallPhone(); phoneSideways(); phoneUpright(); tallUprightChristmas(); tabletChristmas(); squareFoldable(); tinyPhone(); clocks(); online = true; pages(); movingClearsOldAircraft() }
 }

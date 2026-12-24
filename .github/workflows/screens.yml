@@ -52,6 +52,8 @@ jobs:
           shot christmasportrait 390x763 none 14
           shot christmasclock 568x320 christmasclock 10
           shot colours 568x320 colours 5
+          shot zoomin 568x320 zoomin 12
+          shot zoomout 390x763 zoomout 12
       - uses: actions/upload-artifact@v7
         if: always()
         with:

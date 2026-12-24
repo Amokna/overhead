@@ -25,7 +25,12 @@ struct UserSettings: Codable, Equatable {
     static let selectionChoices: [Double] = [10, 15, 25, 45, 60, 120]
     static let refreshChoices: [Double] = [10, 15, 30, 60]
     static let overheadChoices: [Double] = [3, 5, 10, 15, 25]
-    static let radarChoices: [Double] = [10, 25, 50, 100]
+    static let radarChoices: [Double] = [5, 10, 25, 50, 100]
+
+    /// The next distance the map can show, or nil at either end.
+    func zoomed(in closer: Bool) -> Double? {
+        closer ? Self.radarChoices.last { $0 < radarRadiusKm } : Self.radarChoices.first { $0 > radarRadiusKm }
+    }
 
     init(_ c: AppConfiguration = .current) {
         selectionDuration = c.selectionDuration; cycles = c.cyclesAutomatically; refreshInterval = c.refreshInterval
@@ -59,8 +64,9 @@ struct UserSettings: Codable, Equatable {
         c.cyclesAutomatically = cycles
         c.refreshInterval = min(max(refreshInterval, 10), 600)
         c.overheadRadiusKm = min(max(overheadRadiusKm, 1), 100)
-        c.radarRadiusKm = min(max(radarRadiusKm, c.overheadRadiusKm, 5), 200)
-        c.retrievalRadiusKm = c.radarRadiusKm * 1.2
+        c.radarRadiusKm = min(max(radarRadiusKm, 5), 200)
+        // Zoomed in close, the overhead area can be larger than the map. Its aircraft are still needed.
+        c.retrievalRadiusKm = max(c.radarRadiusKm, c.overheadRadiusKm) * 1.2
         c.ringDistancesKm = (1...5).map { c.radarRadiusKm / 5 * Double($0) }
         c.showsRadarRings = showsRings; c.showsTrails = showsTrail; c.showsGroundedAircraft = showsGrounded; c.isMetric = isMetric
         c.headerSize = headerSize
