@@ -6,14 +6,14 @@ A dedicated aircraft radar display for an iPhone SE (1st generation) on iOS 15. 
 
 1. Create a repository on GitHub and put everything in this folder at its top level, including the `.github` folder. The branch must be called `main`.
 2. Open the **Actions** tab. A build called **Build IPA** starts by itself. If it doesn't, open it and press **Run workflow**.
-3. When it finishes, open the run and download **Overhead** under Artifacts. It is a zip with `Overhead.ipa` inside.
+3. When it finishes, `Overhead.ipa` appears under **Releases**, where anyone can download it without signing in. Simulation builds stay under the run's Artifacts.
 
 Standard GitHub machines are free for public repositories. Private repositories have a monthly allowance, and Mac builds use it ten times faster. Nothing personal is stored in this project, so a public repository is fine.
 
 ## Install it
 
-1. On the iPhone, sign in to GitHub in Safari and download the artifact, or copy the IPA over from your computer.
-2. In the Files app, tap the zip to unpack it. Hold `Overhead.ipa`, choose **Share**, then **TrollStore**, then **Install**.
+1. On the iPhone, open https://github.com/Amokna/overhead/releases/latest/download/Overhead.ipa in Safari and tap **Download**.
+2. In the Files app, hold `Overhead.ipa`, choose **Share**, then **TrollStore**, then **Install**.
 3. Open **Overhead**. To update later, install the new IPA the same way. Your location is kept.
 
 The app uses only public Apple features and asks for no special permissions, so ordinary Apple signing also works.
@@ -98,7 +98,7 @@ Do these once:
 |---|---|
 | Build fails | Open the failed step and read the lines marked `error:`. The full log is saved as `build-log` |
 | "Choose Xcode 26" fails | GitHub retired that machine image. Change `macos-26` and `Xcode_26` in `build.yml` |
-| TrollStore won't install it | Make sure you unpacked the zip and chose the `.ipa` file |
+| TrollStore won't install it | Make sure you chose the `.ipa` file, not a zip |
 | The location link does nothing | Open Overhead once first, and check that the link starts with `overhead://` |
 | Text looks smooth, not pixelated | The font didn't load. Check that `DepartureMono-Regular.otf` is in `Resources/Fonts` |
 | NO LINK but Wi-Fi works | The data service may be down. The app keeps trying, up to 5 minutes apart |

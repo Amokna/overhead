@@ -11,7 +11,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write # to publish the finished IPA as a release
 
 concurrency:
   group: build-${{ github.ref }}
@@ -69,6 +69,15 @@ jobs:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.ipa
           if-no-files-found: error
+
+      - name: Publish for download without signing in
+        if: github.ref == 'refs/heads/main' && !inputs.simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" Overhead.ipa --latest \
+            --target "$GITHUB_SHA" --title "Overhead build $GITHUB_RUN_NUMBER" \
+            --notes "Install Overhead.ipa with TrollStore on iOS 15."
 
       - name: Keep the log if something failed
         if: failure()
