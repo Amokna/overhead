@@ -1,0 +1,178 @@
+import MapKit
+import SwiftUI
+
+/// The map with its scale bar and the "last data" warning.
+struct RadarPanel: View {
+    @ObservedObject var model: RadarViewModel
+    @ObservedObject private var dataAge: Store<String?>
+
+    init(model: RadarViewModel) { self.model = model; dataAge = model.dataAge }
+
+    var body: some View {
+        GeometryReader { box in
+            // Apple's logo and legal notice sit along the bottom of the map: nothing may cover them.
+            ZStack(alignment: .topLeading) {
+                RadarMapView(planes: model.radar, observer: model.observer, airports: model.metadata.nearbyAirports, configuration: model.configuration)
+                scaleBar(pointsPerKm: FixedMapView.pointsPerKm(in: box.size, radiusKm: model.configuration.radarRadiusKm))
+                    .padding(6)
+                if let age = dataAge.value {
+                    Line("LAST DATA \(age) AGO", Theme.sizes.small, Theme.palette.background, height: 24)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(hex: Theme.palette.warning))
+                }
+            }
+        }
+        .clipped()
+    }
+
+    private func scaleBar(pointsPerKm: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Line("5 KM", Theme.sizes.tiny, Theme.palette.registration, height: 13)
+            Color.white.frame(width: pointsPerKm * 5, height: 1)
+        }
+    }
+}
+
+/// A map that never moves: north up, fixed on the observer, sized to fit the outer ring.
+final class FixedMapView: MKMapView {
+    var observer = CLLocationCoordinate2D() { didSet { needsRegion = true; setNeedsLayout() } }
+    var radiusKm = 25.0
+    private var needsRegion = true
+    private var fittedSize = CGSize.zero
+
+    static func pointsPerKm(in size: CGSize, radiusKm: Double) -> CGFloat {
+        max(0.1, (min(size.width, size.height) - 12) / CGFloat(radiusKm * 2))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 20, bounds.height > 20, needsRegion || bounds.size != fittedSize else { return }
+        needsRegion = false
+        fittedSize = bounds.size
+        let metresPerPoint = 1000 / Double(Self.pointsPerKm(in: bounds.size, radiusKm: radiusKm))
+        setRegion(MKCoordinateRegion(center: observer, latitudinalMeters: Double(bounds.height) * metresPerPoint, longitudinalMeters: Double(bounds.width) * metresPerPoint), animated: false)
+    }
+}
+
+struct RadarMapView: UIViewRepresentable {
+    @ObservedObject var planes: Store<[RadarPlane]>
+    let observer: ObserverLocation
+    let airports: [Airport]
+    let configuration: AppConfiguration
+
+    func makeCoordinator() -> Coordinator { Coordinator(configuration: configuration) }
+
+    func makeUIView(context: Context) -> FixedMapView {
+        let map = FixedMapView()
+        map.delegate = context.coordinator
+        map.overrideUserInterfaceStyle = .dark
+        map.mapType = .mutedStandard
+        map.pointOfInterestFilter = .excludingAll
+        map.showsBuildings = false
+        map.showsTraffic = false
+        map.showsCompass = false
+        map.showsScale = false
+        map.showsUserLocation = false
+        map.isUserInteractionEnabled = false
+        map.radiusKm = configuration.radarRadiusKm
+        map.register(AircraftAnnotationView.self, forAnnotationViewWithReuseIdentifier: AircraftAnnotationView.identifier)
+        map.register(MarkerView.self, forAnnotationViewWithReuseIdentifier: MarkerView.identifier)
+        return map
+    }
+
+    func updateUIView(_ map: FixedMapView, context: Context) {
+        context.coordinator.place(observer, airports: airports, on: map)
+        context.coordinator.update(planes.value, on: map)
+    }
+
+    static func dismantleUIView(_ map: FixedMapView, coordinator: Coordinator) {
+        map.delegate = nil
+        map.removeAnnotations(map.annotations)
+        map.removeOverlays(map.overlays)
+    }
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        private let configuration: AppConfiguration
+        private var observer: ObserverLocation?
+        private var shown: [String: AircraftAnnotation] = [:]
+        private var trail: MKPolyline?
+        private var trailPoints: [Coordinate] = []
+
+        init(configuration: AppConfiguration) { self.configuration = configuration }
+
+        /// Draws the still parts once, and again only if the location changes.
+        func place(_ next: ObserverLocation, airports: [Airport], on map: FixedMapView) {
+            guard next != observer else { return }
+            observer = next
+            map.removeAnnotations(map.annotations)
+            map.removeOverlays(map.overlays)
+            shown = [:]; trail = nil; trailPoints = []
+            let centre = CLLocationCoordinate2D(latitude: next.latitude, longitude: next.longitude)
+            map.observer = centre
+            let (tint, rings) = RadarOverlay.overlays(around: centre, configuration: configuration)
+            if let tint { map.addOverlay(tint, level: .aboveRoads) }
+            map.addOverlays(rings, level: .aboveLabels)
+            map.addAnnotations(RadarOverlay.markers(around: centre, airports: airports, configuration: configuration))
+        }
+
+        /// Moves existing aircraft, and adds or removes only what changed.
+        func update(_ planes: [RadarPlane], on map: FixedMapView) {
+            let current = Set(planes.map(\.hex))
+            let gone = shown.filter { !current.contains($0.key) }
+            if !gone.isEmpty {
+                map.removeAnnotations(Array(gone.values))
+                gone.keys.forEach { shown[$0] = nil }
+            }
+            for plane in planes {
+                if let annotation = shown[plane.hex] {
+                    annotation.plane = plane
+                    annotation.coordinate = plane.coordinate.location
+                    if let view = map.view(for: annotation) as? AircraftAnnotationView { view.show(plane, labelOnLeft: isFarEast(plane)) }
+                } else {
+                    let annotation = AircraftAnnotation(plane)
+                    shown[plane.hex] = annotation
+                    map.addAnnotation(annotation)
+                }
+            }
+            drawTrail(planes.first { $0.isSelected }?.trail ?? [], on: map)
+        }
+
+        private func drawTrail(_ points: [Coordinate], on map: MKMapView) {
+            guard points != trailPoints else { return }
+            trailPoints = points
+            if let trail { map.removeOverlay(trail) }
+            trail = nil
+            guard points.count > 1 else { return }
+            var locations = points.map(\.location)
+            let line = MKPolyline(coordinates: &locations, count: locations.count)
+            trail = line
+            map.addOverlay(line, level: .aboveLabels)
+        }
+
+        /// Names go on the left near the right edge, so they are never cut off.
+        private func isFarEast(_ plane: RadarPlane) -> Bool {
+            guard let observer else { return false }
+            let here = Coordinate(latitude: observer.latitude, longitude: observer.longitude)
+            let east = Geo.distanceKm(here, plane.coordinate) * sin(Geo.bearing(from: here, to: plane.coordinate).radians)
+            return east > configuration.radarRadiusKm * 0.35
+        }
+
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let aircraft = annotation as? AircraftAnnotation {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: AircraftAnnotationView.identifier, for: aircraft)
+                (view as? AircraftAnnotationView)?.show(aircraft.plane, labelOnLeft: isFarEast(aircraft.plane))
+                return view
+            }
+            if let marker = annotation as? RadarOverlay.Marker {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: MarkerView.identifier, for: marker)
+                (view as? MarkerView)?.show(marker)
+                return view
+            }
+            return nil
+        }
+
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            RadarOverlay.renderer(for: overlay, configuration: configuration)
+        }
+    }
+}

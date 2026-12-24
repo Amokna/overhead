@@ -1,0 +1,8 @@
+.build/
+build/
+Payload/
+*.ipa
+*.xcodeproj/
+.DS_Store
+build.log
+Package.resolved

@@ -1,0 +1,79 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      simulation:
+        description: Use invented aircraft (for checking the screen, not for daily use)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      NAME: ${{ inputs.simulation && 'Overhead-SIMULATION' || 'Overhead' }}
+      FLAGS: ${{ inputs.simulation && 'SIMULATION' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Choose Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Run the logic tests
+        run: swift test
+
+      - name: Create the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Compile for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Overhead.xcodeproj -scheme Overhead -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$FLAGS" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | grep -E "error:|warning:|BUILD" || { tail -60 build.log; exit 1; }
+
+      - name: Check the app and pack the IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Overhead.app
+          test "$(lipo -archs "$APP/Overhead")" = "arm64"
+          test "$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")" = "15.0"
+          for f in Airports.json Airlines.json AircraftTypes.json DepartureMono-Regular.otf Assets.car; do test -f "$APP/$f"; done
+          # An ad-hoc signature with no special permissions. TrollStore re-signs it on the phone.
+          codesign --force --sign - "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry "$NAME.ipa" Payload
+          ls -lh "$NAME.ipa"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.ipa
+          if-no-files-found: error
+
+      - name: Keep the log if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore

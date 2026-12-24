@@ -1,0 +1,126 @@
+import SwiftUI
+
+/// The right hand side: aircraft details, or the clock when nothing is overhead.
+struct InformationPanel: View {
+    @ObservedObject var panel: Store<PanelContent>
+    @ObservedObject var dataAge: Store<String?>
+    let clock: Store<ClockContent>
+    let height: CGFloat
+    let isCompact: Bool
+
+    init(model: RadarViewModel, height: CGFloat, isCompact: Bool) {
+        panel = model.panel; dataAge = model.dataAge; clock = model.clock
+        self.height = height; self.isCompact = isCompact
+    }
+
+    var body: some View {
+        switch panel.value {
+        case .aircraft(let aircraft):
+            FlightInformationView(content: aircraft, height: height, isCompact: isCompact)
+                .opacity(dataAge.value == nil ? 1 : 0.62)
+        case .idle(let idle):
+            IdleView(state: .scanning(idle), clock: clock, isCompact: isCompact)
+        case .connecting:
+            IdleView(state: .connecting, clock: clock, isCompact: isCompact)
+        case .noData:
+            IdleView(state: .noData(age: dataAge.value), clock: clock, isCompact: isCompact)
+        }
+    }
+}
+
+struct FlightInformationView: View {
+    let content: AircraftPanel
+    let height: CGFloat
+    let isCompact: Bool
+
+    var body: some View {
+        let rows = DashboardLayout.infoRows(height: height)
+        VStack(spacing: 0) {
+            name.frame(height: rows[0])
+            Rule()
+            type.frame(height: rows[1] - 1)
+            Rule()
+            route.frame(height: rows[2] - 1)
+            Rule()
+            phase.frame(height: rows[3] - 1)
+            Rule()
+            numbers.frame(height: rows[4] - 1)
+        }
+    }
+
+    private var p: Palette { Theme.palette }
+    private var s: FontSizes { Theme.sizes }
+    /// Portrait has less height, so the biggest text steps down one size.
+    private var large: Double { isCompact ? s.large - 5.5 : s.large }
+
+    private var name: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Line(content.callsign, isCompact ? s.large : s.callsign, p.primary, height: isCompact ? 34 : 46)
+            Line(content.airline, s.small, p.airline, height: 18)
+        }
+        .leading()
+    }
+
+    private var type: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Line(content.typeCode, s.medium, p.aircraftType, height: isCompact ? 21 : 25)
+                Spacer(minLength: 0)
+                Line(content.registration, s.medium, p.registration, height: isCompact ? 21 : 25)
+            }
+            Line(content.model, s.small, p.aircraftType, height: isCompact ? 16 : 18)
+        }
+        .leading()
+    }
+
+    @ViewBuilder private var route: some View {
+        if let route = content.route {
+            VStack(alignment: .leading, spacing: 0) {
+                Line(route, large, p.route, height: isCompact ? 30 : 36)
+                Line(content.cities, s.tiny, p.route, height: 14)
+            }
+            .leading()
+        } else {
+            Line(content.isRoutePending ? "FINDING ROUTE" : "ROUTE UNKNOWN", s.medium, p.grey, height: 30).leading()
+        }
+    }
+
+    private var phase: some View {
+        HStack(spacing: 8) {
+            Line(content.phase.rawValue, s.medium, content.phase.colour(in: p), height: 26)
+            Spacer(minLength: 0)
+            Line("EST. PHASE", s.tiny, p.secondary, height: 14)
+        }
+        .leading()
+    }
+
+    private var numbers: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                value(content.altitude, content.altitudeUnit)
+                Line(content.verticalRate, s.small, p.secondary, height: isCompact ? 18 : 22)
+            }
+            .leading()
+            .frame(width: 162)
+            Color(hex: p.divider).frame(width: 1)
+            VStack(alignment: .leading, spacing: 0) {
+                value(content.speed, content.speedUnit)
+                Line(content.distance, s.small, p.secondary, height: isCompact ? 18 : 22)
+            }
+            .leading()
+        }
+    }
+
+    private func value(_ number: String, _ unit: String) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 8) {
+            Line(number, large, p.primary, height: isCompact ? 28 : 38)
+            if !unit.isEmpty { Line(unit, s.small, p.primary, height: isCompact ? 28 : 38) }
+        }
+    }
+}
+
+private extension View {
+    func leading() -> some View {
+        padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}

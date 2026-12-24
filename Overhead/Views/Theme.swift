@@ -1,0 +1,51 @@
+import SwiftUI
+import UIKit
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
+}
+
+extension Color {
+    init(hex: UInt32) { self.init(UIColor(hex: hex)) }
+}
+
+enum Theme {
+    static let palette = AppConfiguration.current.palette
+    static let sizes = AppConfiguration.current.fontSizes
+    private static let fontName = "DepartureMono-Regular"
+
+    static func uiFont(_ size: Double) -> UIFont {
+        UIFont(name: fontName, size: CGFloat(size)) ?? .monospacedSystemFont(ofSize: CGFloat(size) * 0.95, weight: .medium)
+    }
+
+    static func font(_ size: Double) -> Font { Font(uiFont(size) as CTFont) }
+}
+
+/// One line of pixel text in a box of a fixed height, so rows never shift.
+struct Line: View {
+    let text: String
+    let size: Double
+    let colour: UInt32
+    var height: CGFloat
+
+    init(_ text: String, _ size: Double, _ colour: UInt32, height: CGFloat) {
+        self.text = text; self.size = size; self.colour = colour; self.height = height
+    }
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(Theme.font(size))
+            .foregroundColor(Color(hex: colour))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            // Shrink only when too wide. Without this, a tall font in a short row would shrink too.
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: height)
+    }
+}
+
+struct Rule: View {
+    var body: some View { Color(hex: Theme.palette.divider).frame(height: 1) }
+}
