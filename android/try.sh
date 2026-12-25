@@ -23,23 +23,24 @@ adb shell am start -a android.intent.action.VIEW -d "'overhead://location?lat=51
 adb shell input tap 1003 979; sleep 12; shot zoomout
 adb shell input keyevent HOME; sleep 3; adb shell am start -W -n $APP/.MainActivity; sleep 5; shot back
 # The bells play with the Christmas look, stop in the background, and stop with any other look.
+adb shell wm size reset; adb shell wm density reset; sleep 8 # older versions read taps in the screen's own size
+read W H <<< "$(adb shell wm size | head -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')"
 seek() { # finds words on the page, scrolling down to them, and taps them
   local WORDS=$1
   for i in $(seq 1 14); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     B=$(adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep "text=\"$WORDS\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
-    if [ -n "$B" ]; then set -- $B; [ $(($4 - $2)) -gt 20 ] && { adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 3; return 0; }; fi
-    adb shell input swipe 500 1300 500 800 600; sleep 1
+    if [ -n "$B" ]; then set -- $B; [ $(($4 - $2)) -gt 8 ] && { adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 3; return 0; }; fi
+    adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 4 / 10)) 600; sleep 1
   done; echo "not found: $WORDS"; shot lost; return 1; }
-playing() { adb shell dumpsys audio | grep "AudioPlaybackConfiguration" | grep -c "u/pid:$UID_/.*state:started" || true; }
-UID_=$(adb shell dumpsys package $APP | grep -m1 -oE "userId=[0-9]+" | cut -d= -f2)
+playing() { adb shell dumpsys audio | grep AudioPlaybackConfiguration | grep "MediaPlayer" | grep -c "/$(adb shell pidof $APP | tr -d '\r') state:started" || true; }
 expect() { P=$(playing); echo "$1: $P playing"; [ "$P" = "$2" ] || { adb shell dumpsys audio | grep -i "playbackconf"; exit 1; }; }
 expect "classic look" 0
-adb shell input tap 1030 130; sleep 3; seek "CHANGE COLOURS"; seek CHRISTMAS; shot christmaspage; expect "christmas" 1
+seek MENU; seek "CHANGE COLOURS"; seek CHRISTMAS; shot christmaspage; expect "christmas" 1
 adb shell input keyevent HOME; sleep 4; expect "in the background" 0
 adb shell am start -W -n $APP/.MainActivity; sleep 30; expect "back again, after a loop" 1
 adb shell input keyevent BACK; sleep 4; shot christmas; expect "on the display" 1
-adb shell input tap 1030 130; sleep 3; seek "CHANGE COLOURS"; seek CLASSIC; expect "classic again" 0
+seek MENU; seek "CHANGE COLOURS"; seek CLASSIC; expect "classic again" 0
 adb shell dumpsys meminfo $APP | grep -E "TOTAL" | head -2
 adb shell pidof $APP
 adb logcat -d -b crash | tee "shots/$N-crash.txt"
