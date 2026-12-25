@@ -33,8 +33,13 @@ seek() { # finds words on the page, scrolling down to them, and taps them
     if [ -n "$B" ]; then set -- $B; [ $(($4 - $2)) -gt 8 ] && { adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 3; return 0; }; fi
     adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 4 / 10)) 600; sleep 1
   done; echo "not found: $WORDS"; shot lost; return 1; }
-playing() { adb shell dumpsys audio | grep AudioPlaybackConfiguration | grep "MediaPlayer" | grep -c "/$(adb shell pidof $APP | tr -d '\r') state:started" || true; }
-expect() { P=$(playing); echo "$1: $P playing"; [ "$P" = "$2" ] || { adb shell dumpsys audio | grep -i "playbackconf"; exit 1; }; }
+# Android 8 writes "type:... -- u/pid:1/2 -- state:started", newer versions leave out the dashes.
+playing() { adb shell dumpsys audio > audio.txt < /dev/null; grep "MediaPlayer" audio.txt | grep -cE "/$PID( --)? state:started" || true; }
+expect() { # looks five times, a second apart; one odd reading is allowed
+  PID=$(adb shell pidof $APP < /dev/null | tr -d '\r'); SEEN=""; RIGHT=0
+  for i in 1 2 3 4 5; do P=$(playing); SEEN="$SEEN $P"; [ "$P" = "$2" ] && RIGHT=$((RIGHT + 1)); sleep 1; done
+  echo "MUSIC $1: expected $2, saw$SEEN"
+  [ $RIGHT -ge 4 ] || { echo "pid $PID"; grep -iE -A12 "players:|playbackconf" audio.txt | head -30; exit 1; }; }
 expect "classic look" 0
 seek MENU; seek "CHANGE COLOURS"; seek CHRISTMAS; shot christmaspage; expect "christmas" 1
 adb shell input keyevent HOME; sleep 4; expect "in the background" 0
