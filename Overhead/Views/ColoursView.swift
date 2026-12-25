@@ -21,6 +21,7 @@ struct ColoursView: View {
                 }
                 if model.settings.theme == .christmas {
                     ChoiceRow(title: "SNOW AND LIGHTS", choices: [("SHOW", true), ("HIDE", false)], current: model.settings.showsSnow) { v in model.change { $0.showsSnow = v } }
+                    ChoiceRow(title: "MUSIC", choices: [("PLAY", true), ("OFF", false)], current: model.settings.playsMusic) { v in model.change { $0.playsMusic = v } }
                 }
                 Paragraph("YOUR OWN: TAP A COLOUR TO CHANGE IT", colour: p.secondary).padding(.top, 8)
                 ForEach(ColourElement.allCases, id: \.self) { element in

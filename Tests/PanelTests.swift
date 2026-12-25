@@ -86,6 +86,13 @@ final class PanelTests: XCTestCase {
         s.radarRadiusKm = 100; XCTAssertNil(s.zoomed(in: false))
     }
 
+    func testMusicBelongsToTheChristmasLookOnly() {
+        var s = UserSettings()
+        for theme in ColourTheme.allCases { s.theme = theme; XCTAssertEqual(s.wantsMusic, theme == .christmas) }
+        s.theme = .christmas; s.playsMusic = false; XCTAssertFalse(s.wantsMusic)
+        XCTAssertEqual(try? JSONDecoder().decode(UserSettings.self, from: JSONEncoder().encode(s)), s)
+    }
+
     func testTopBarCanShrinkOrGo() {
         for size in [CGSize(width: 568, height: 320), CGSize(width: 320, height: 568)] {
             let layouts = HeaderSize.allCases.map { DashboardLayout(size: size, headerSize: $0) }

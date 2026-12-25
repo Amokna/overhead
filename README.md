@@ -34,7 +34,7 @@ On your own computer, with Android Studio: `cd android && ./gradlew :app:assembl
 
 - **HELP** opens the manual: what every line, colour and symbol means.
 - **MENU** opens the settings: location, how often it switches aircraft, distances, what is shown, units, and the state of the data services.
-- **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: seven ready-made looks, one of them Christmas with snow, lights and a countdown, or your own for each part.
+- **MENU > LOOK** makes the top bar small or removes it (MENU then moves to the bottom right corner), and changes the colours: seven ready-made looks, one of them Christmas with snow, lights, a countdown and looping bells (**CHANGE COLOURS > MUSIC** turns them off; on the iPhone the silent switch does too), or your own for each part.
 - **Zoom** with + and - on the map, or by pinching it: 5, 10, 25, 50 or 100 km around you.
 - **Tap an aircraft on the map** to see that one for a minute.
 - **Tap the aircraft type or its photo** to read about that model.
@@ -83,6 +83,7 @@ Between updates, aircraft are moved along their track for at most 30 seconds. Al
 | [Wikipedia](https://en.wikipedia.org) | One photo per kind of aircraft | Free licences, credited on the aircraft page. Fetched once by the phone, then kept |
 | [OurAirports](https://ourairports.com/data/) | `Airports.json` | Public domain |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map on Android | ODbL, credit required. Each map picture is kept for 30 days. The iPhone uses Apple's map |
+| Kitty Paws | Christmas music | From a handwritten score supplied by the owner of this repository. Played with "Christmas Bells" from [GeneralUser GS](https://schristiancollins.com/generaluser.php) by S. Christian Collins |
 | [Departure Mono](https://departuremono.com) | Font | SIL Open Font License, included |
 
 Add a line to `AircraftTypes.json` or `Airlines.json` to teach the app a new one. The built-in routes date from December 2026. The adsb.fi terms do not mention round-the-clock use either way. Not for navigation.

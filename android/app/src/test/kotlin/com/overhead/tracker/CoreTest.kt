@@ -108,6 +108,11 @@ class CoreTest {
         }
     }
 
+    @Test fun playsMusicWithTheChristmasLookOnly() {
+        for (theme in Theme.entries) assertEquals(theme == Theme.CHRISTMAS, Settings(theme = theme).wantsMusic)
+        val off = Settings(theme = Theme.CHRISTMAS, playsMusic = false); assertFalse(off.wantsMusic); assertEquals(off, Settings.fromJson(off.toJson()))
+    }
+
     @Test fun zoomsInSteps() {
         val s = Settings(radarKm = 25); assertEquals(10, s.zoomed(true)); assertEquals(50, s.zoomed(false))
         assertNull(Settings(radarKm = 5).zoomed(true)); assertNull(Settings(radarKm = 100).zoomed(false))

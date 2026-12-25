@@ -213,7 +213,10 @@ fun ColoursPage(model: OverheadModel) = PageFrame("COLOURS", { model.page = null
     FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (theme in Theme.entries) BoxButton(theme.name, s.theme == theme && s.colours.isEmpty()) { model.change { it.copy(theme = theme, colours = emptyMap()) } }
     }
-    if (s.theme == Theme.CHRISTMAS) Choices("SNOW AND LIGHTS", listOf("SHOW" to true, "HIDE" to false), s.showsSnow) { v -> model.change { it.copy(showsSnow = v) } }
+    if (s.theme == Theme.CHRISTMAS) {
+        Choices("MUSIC", listOf("PLAY" to true, "OFF" to false), s.playsMusic) { v -> model.change { it.copy(playsMusic = v) } }
+        Choices("SNOW AND LIGHTS", listOf("SHOW" to true, "HIDE" to false), s.showsSnow) { v -> model.change { it.copy(showsSnow = v) } }
+    }
     Paragraph("YOUR OWN: TAP A COLOUR TO CHANGE IT", p.secondary)
     for (part in Part.entries) {
         Row(Modifier.fillMaxWidth().height(44.dp).press { model.page = Page.PickColour(part) }, Arrangement.SpaceBetween, Alignment.CenterVertically) {

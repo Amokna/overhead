@@ -68,6 +68,7 @@ final class RadarViewModel: ObservableObject {
     let photos: PhotoStore
     private let routes: RouteLookupService
     private let brightness: BrightnessService
+    private let music = ChristmasMusic()
     private var network: NetworkMonitor?
     private var tracker: AircraftTracker
     private var selection: AircraftSelectionService
@@ -140,6 +141,7 @@ final class RadarViewModel: ObservableObject {
     func deactivate(inBackground: Bool) {
         brightness.restore()
         guard inBackground else { return }
+        music.update(isWanted: false)
         UIApplication.shared.isIdleTimerDisabled = false
         loop?.cancel()
         loop = nil
@@ -156,6 +158,7 @@ final class RadarViewModel: ObservableObject {
         configuration = c
         Theme.palette = c.palette
         Theme.isChristmas = next.theme == .christmas
+        music.update(isWanted: next.wantsMusic)
         if page == nil { redrawIfRecoloured() }
         selection.duration = c.selectionDuration
         selection.cycles = c.cyclesAutomatically
@@ -232,6 +235,7 @@ final class RadarViewModel: ObservableObject {
         let night = brightness.isNight(at: now)
         if night != isNight { isNight = night }
         if UIApplication.shared.applicationState == .active { brightness.apply(isNight: night) }
+        music.update(isWanted: settings.wantsMusic)
         render(now)
     }
 

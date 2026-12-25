@@ -19,6 +19,9 @@ struct UserSettings: Codable, Equatable {
     var theme = ColourTheme.classic
     /// Falling snow and lights with the Christmas look.
     var showsSnow = true
+    /// Bells in the background, only with the Christmas look.
+    var playsMusic = true
+    var wantsMusic: Bool { theme == .christmas && playsMusic }
     /// Colours picked one by one on top of the theme, by element name.
     var colours: [String: UInt32] = [:]
 
@@ -54,7 +57,7 @@ struct UserSettings: Codable, Equatable {
         read(.overheadRadiusKm, &overheadRadiusKm); read(.radarRadiusKm, &radarRadiusKm)
         read(.showsPhoto, &showsPhoto); read(.showsRoute, &showsRoute); read(.showsPhase, &showsPhase)
         read(.showsRings, &showsRings); read(.showsTrail, &showsTrail); read(.showsGrounded, &showsGrounded); read(.isMetric, &isMetric)
-        read(.headerSize, &headerSize); read(.theme, &theme); read(.showsSnow, &showsSnow); read(.colours, &colours)
+        read(.headerSize, &headerSize); read(.theme, &theme); read(.showsSnow, &showsSnow); read(.playsMusic, &playsMusic); read(.colours, &colours)
     }
 
     /// The configuration the app runs on, with impossible combinations put right.

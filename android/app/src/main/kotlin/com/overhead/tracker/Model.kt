@@ -64,6 +64,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
     private val asking = HashSet<String>()
     private val tried = HashSet<String>()
 
+    val music = ChristmasMusic(context)
     private var loop: Job? = null
     private var isFetching = false
     private var generation = 0
@@ -89,6 +90,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
 
     fun start() {
         if (loop != null) return
+        music.update(settings.wantsMusic)
         if (lastSuccess == null) started = now()
         nextFetch = 0
         runCatching { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(networkWatcher) }
@@ -99,7 +101,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
     }
 
     fun stop() {
-        loop?.cancel(); loop = null
+        loop?.cancel(); loop = null; music.update(false)
         runCatching { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkWatcher) }
     }
 
@@ -107,6 +109,7 @@ class OverheadModel(private val context: Context, private val http: Http = WebHt
         val old = settings; val next = edit(old)
         if (next == old) return
         settings = next
+        music.update(loop != null && next.wantsMusic)
         store.edit().putString("settings", next.toJson()).apply()
         selector.durationMs = next.switchSeconds * 1000L; selector.cycles = next.cycles; selector.radiusKm = next.overheadKm.toDouble()
         policy.intervalMs = next.refreshSeconds * 1000L

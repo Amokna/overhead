@@ -94,8 +94,11 @@ data class Settings(
     val switchSeconds: Int = 25, val cycles: Boolean = true, val refreshSeconds: Int = 15, val overheadKm: Int = 5, val radarKm: Int = 25,
     val showsPhoto: Boolean = true, val showsRoute: Boolean = true, val showsPhase: Boolean = true, val showsRings: Boolean = true, val showsTrail: Boolean = true,
     val showsGrounded: Boolean = false, val isMetric: Boolean = false, val headerSize: HeaderSize = HeaderSize.FULL, val theme: Theme = Theme.CLASSIC,
-    val showsSnow: Boolean = true, val colours: Map<Part, Int> = emptyMap()
+    val showsSnow: Boolean = true, val colours: Map<Part, Int> = emptyMap(),
+    /** Bells in the background, only with the Christmas look. */
+    val playsMusic: Boolean = true
 ) {
+    val wantsMusic get() = theme == Theme.CHRISTMAS && playsMusic
     val radarRadius get() = radarKm.toDouble()
     /** Zoomed in close, the overhead area can be larger than the map. Its aircraft are still needed. */
     val fetchRadius get() = max(radarKm, overheadKm) * 1.2
@@ -107,7 +110,7 @@ data class Settings(
     fun toJson(): String = JSONObject().apply {
         put("switch", switchSeconds); put("cycles", cycles); put("refresh", refreshSeconds); put("overhead", overheadKm); put("radar", radarKm)
         put("photo", showsPhoto); put("route", showsRoute); put("phase", showsPhase); put("rings", showsRings); put("trail", showsTrail); put("ground", showsGrounded)
-        put("metric", isMetric); put("header", headerSize.name); put("theme", theme.name); put("snow", showsSnow)
+        put("metric", isMetric); put("header", headerSize.name); put("theme", theme.name); put("snow", showsSnow); put("music", playsMusic)
         put("colours", JSONObject(colours.mapKeys { it.key.name } as Map<*, *>))
     }.toString()
 
@@ -123,7 +126,7 @@ data class Settings(
                 o.optInt("overhead", d.overheadKm).coerceIn(1, 100), o.optInt("radar", d.radarKm).coerceIn(5, 200), o.optBoolean("photo", true), o.optBoolean("route", true),
                 o.optBoolean("phase", true), o.optBoolean("rings", true), o.optBoolean("trail", true), o.optBoolean("ground", false), o.optBoolean("metric", false),
                 HeaderSize.entries.firstOrNull { it.name == o.optString("header") } ?: d.headerSize, Theme.entries.firstOrNull { it.name == o.optString("theme") } ?: d.theme,
-                o.optBoolean("snow", true), Part.entries.mapNotNull { p -> own?.takeIf { it.has(p.name) }?.let { p to it.optInt(p.name) } }.toMap())
+                o.optBoolean("snow", true), Part.entries.mapNotNull { p -> own?.takeIf { it.has(p.name) }?.let { p to it.optInt(p.name) } }.toMap(), o.optBoolean("music", true))
         }
     }
 }
